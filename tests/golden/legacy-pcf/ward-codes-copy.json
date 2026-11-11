@@ -1,0 +1,36 @@
+{
+  "scenario": "ward-codes-copy",
+  "target": "legacy-pcf",
+  "description": "Copy ward codes and order types for the EMR",
+  "steps": [
+    {
+      "op": "copy",
+      "selector": "#copyWards",
+      "msg": "#emrMsg",
+      "as": "copyWards"
+    },
+    {
+      "op": "copy",
+      "selector": "#copyOrders",
+      "msg": "#emrMsg",
+      "as": "copyOrders"
+    }
+  ],
+  "statusDom": "<details id=\"logs\"><summary>Logs – 0 reports loaded</summary><div class=\"logs-body\"><div class=\"ok\">Ward directory: shared list, saved by Test User 02/11/26 09:00 (46 wards)</div><div class=\"ok\">Critical medicines: shared list, saved by Test User 02/11/26 09:00 (528 medicines)</div><div class=\"ok\">High-risk conditions: shared list, saved by Test User 02/11/26 09:00 (79 conditions)</div><div class=\"ok\">Surgeon mnemonics: shared list, saved by Test User 02/11/26 09:00 (238 surgeons)</div></div></details>",
+  "dirOptions": [],
+  "summary": {
+    "detailWardsInAllView": null
+  },
+  "clipboard": {
+    "copyWards": {
+      "text/html": "<html xmlns:o=\"urn:schemas-microsoft-com:office:office\" xmlns:w=\"urn:schemas-microsoft-com:office:word\" xmlns=\"http://www.w3.org/TR/REC-html40\"><head><meta charset=\"utf-8\"><meta name=\"ProgId\" content=\"Word.Document\"><meta name=\"Generator\" content=\"Microsoft Word 15\"></head><body lang=\"EN-GB\"><p class=\"MsoNormal\">DGB20</p><p class=\"MsoNormal\">DGB21</p><p class=\"MsoNormal\">DGB22</p><p class=\"MsoNormal\">DGB26</p><p class=\"MsoNormal\">DGB28</p><p class=\"MsoNormal\">DGC30</p><p class=\"MsoNormal\">DGC31</p><p class=\"MsoNormal\">DGC32</p><p class=\"MsoNormal\">DGC33</p><p class=\"MsoNormal\">DGC36</p><p class=\"MsoNormal\">DGCCU</p><p class=\"MsoNormal\">DGD40</p><p class=\"MsoNormal\">DGD41</p><p class=\"MsoNormal\">DGD42</p><p class=\"MsoNormal\">DGD46</p><p class=\"MsoNormal\">DGD47</p><p class=\"MsoNormal\">DGD48</p><p class=\"MsoNormal\">DGE50</p><p class=\"MsoNormal\">DGE51</p><p class=\"MsoNormal\">DGE52</p><p class=\"MsoNormal\">DGE53</p><p class=\"MsoNormal\">DGE54</p><p class=\"MsoNormal\">DGE55</p><p class=\"MsoNormal\">DGE56</p><p class=\"MsoNormal\">DGE58</p><p class=\"MsoNormal\">DGF61</p><p class=\"MsoNormal\">DGF62</p><p class=\"MsoNormal\">DGF63</p><p class=\"MsoNormal\">DGF64</p><p class=\"MsoNormal\">DGF65</p><p class=\"MsoNormal\">DGNICU</p><p class=\"MsoNormal\">EAU-SR</p><p class=\"MsoNormal\">EAU:1-3</p><p class=\"MsoNormal\">EAU:4-6</p><p class=\"MsoNormal\">SDEC-INP</p><p class=\"MsoNormal\">STEAU</p><p class=\"MsoNormal\">STWARD1</p><p class=\"MsoNormal\">STWARD2</p><p class=\"MsoNormal\">STWARD3</p><p class=\"MsoNormal\">STWARD5</p><p class=\"MsoNormal\">STWARD6</p><p class=\"MsoNormal\">STWARD7</p><p class=\"MsoNormal\">STWARD8</p><p class=\"MsoNormal\">STSURGIP</p><p class=\"MsoNormal\">STWARD10</p><p class=\"MsoNormal\">STWARD12</p></body></html>",
+      "text/plain": "DGB20\r\nDGB21\r\nDGB22\r\nDGB26\r\nDGB28\r\nDGC30\r\nDGC31\r\nDGC32\r\nDGC33\r\nDGC36\r\nDGCCU\r\nDGD40\r\nDGD41\r\nDGD42\r\nDGD46\r\nDGD47\r\nDGD48\r\nDGE50\r\nDGE51\r\nDGE52\r\nDGE53\r\nDGE54\r\nDGE55\r\nDGE56\r\nDGE58\r\nDGF61\r\nDGF62\r\nDGF63\r\nDGF64\r\nDGF65\r\nDGNICU\r\nEAU-SR\r\nEAU:1-3\r\nEAU:4-6\r\nSDEC-INP\r\nSTEAU\r\nSTWARD1\r\nSTWARD2\r\nSTWARD3\r\nSTWARD5\r\nSTWARD6\r\nSTWARD7\r\nSTWARD8\r\nSTSURGIP\r\nSTWARD10\r\nSTWARD12\r\n",
+      "message": "Copied all 46 ward codes. Paste into the EMR (Ctrl+V)."
+    },
+    "copyOrders": {
+      "text/html": "<html xmlns:o=\"urn:schemas-microsoft-com:office:office\" xmlns:w=\"urn:schemas-microsoft-com:office:word\" xmlns=\"http://www.w3.org/TR/REC-html40\"><head><meta charset=\"utf-8\"><meta name=\"ProgId\" content=\"Word.Document\"><meta name=\"Generator\" content=\"Microsoft Word 15\"></head><body lang=\"EN-GB\"><p class=\"MsoNormal\">SCH</p><p class=\"MsoNormal\">PRN</p><p class=\"MsoNormal\">ONE</p><p class=\"MsoNormal\">STA</p></body></html>",
+      "text/plain": "SCH\r\nPRN\r\nONE\r\nSTA\r\n",
+      "message": "Copied order types (SCH, PRN, ONE, STA). Paste into the EMR (Ctrl+V)."
+    }
+  }
+}

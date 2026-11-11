@@ -1,0 +1,67 @@
+<!doctype html>
+<!--
+  ============================================================================
+  PHARMACY WORKLOAD PLANNER
+  ============================================================================
+  This single file is the Pharmacy Workload Planner web page. You can open it
+  directly from a folder on your computer in Microsoft Edge or Google Chrome —
+  no internet connection or special server is needed.
+
+  It is BUILT from the source code in the project's src folder
+  (npm run build:browser). Don't edit it here: change the source and rebuild.
+
+  Keep these together in the same folder:
+  - Workload Planner.html (this file)
+  - lib folder: PDF.js, the PDF reader (do not delete or move)
+  - ward_directory.js, critical_meds.js, high_risk_conditions.js,
+    surgeon_mnemonics.js: the four lists, edited on the planner's pages
+  - ward_codes.docx: rewritten whenever the ward directory is saved
+  ============================================================================
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Pharmacy Workload Planner</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #f2f4f7;
+      }
+/*__PLANNER_CSS__*/
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <!--
+      The four lists and the PDF reader, from the same folder as this page.
+      If a list file is missing, its name is recorded in window.DATA_MISSING
+      so a helpful error message can be shown.
+    -->
+    <script>
+      window.DATA_MISSING = [];
+    </script>
+    <script
+      src="ward_directory.js"
+      onerror="DATA_MISSING.push('ward_directory.js')"
+    ></script>
+    <script
+      src="critical_meds.js"
+      onerror="DATA_MISSING.push('critical_meds.js')"
+    ></script>
+    <script
+      src="high_risk_conditions.js"
+      onerror="DATA_MISSING.push('high_risk_conditions.js')"
+    ></script>
+    <script
+      src="surgeon_mnemonics.js"
+      onerror="DATA_MISSING.push('surgeon_mnemonics.js')"
+    ></script>
+    <script src="lib/pdf.min.js"></script>
+    <script src="lib/pdf.worker.min.js"></script>
+    <!-- The planner itself. It runs solely inside the web browser; no data ever leaves the computer. -->
+    <script>
+/*__PLANNER_JS__*/
+    </script>
+  </body>
+</html>

@@ -1,0 +1,182 @@
+// =====================================================================
+// THE STATUS BOX
+// =====================================================================
+// buildStatus() makes the status box under the file drop zone. It
+// confirms whether the four lists loaded, lists every report file loaded
+// so far, and runs safety checks (warning if a report's printed total
+// doesn't match the number of patients/items found, if a ward has no
+// review list, if an Hx patient has no admission date, or if a ward code
+// isn't in the directory).
+import { matchReviews } from "./details";
+import { isStale, noRecordPages, staleWarning } from "./reports";
+import type { ListKind, LoadedFile, State } from "./types";
+import { esc } from "./util";
+import { combined, dirEntry, findsBoarders, wardStats } from "./wards";
+
+// The parts of the status box that depend on where the planner runs
+export interface StatusText {
+  // Where a list came from, as HTML (e.g. "ward_directory.js" in quotes)
+  listSource(label: string): string;
+  // Plain-English explanation (HTML) when a list couldn't be loaded
+  dataProblem(kind: ListKind): string;
+  // Heading above the loaded reports
+  reportsHeading: string;
+  // Extra details after a report's kind (e.g. who uploaded it), as HTML
+  fileMeta(f: LoadedFile): string;
+  // Prefix of problems found in the critical medicines / conditions lists
+  problemPrefix(kind: "crit" | "cond"): string;
+}
+
+export function buildStatus(
+  s: State,
+  text: StatusText,
+  logsOpen: boolean,
+): string {
+  const out: string[] = [];
+  out.push(
+    s.dirFile
+      ? `<div class="ok">Ward directory: ${text.listSource(s.dirFile)} (${s.directory.length} wards)</div>`
+      : `<div class="err">No ward directory loaded. ${text.dataProblem("dir")} Specialties and directorates can't be shown.</div>`,
+  );
+  out.push(
+    s.critFile
+      ? `<div class="ok">Critical medicines: ${text.listSource(s.critFile)} (${s.critical.length} medicines)</div>`
+      : `<div class="err">No critical medicines list loaded. ${text.dataProblem("crit")} Critical medicines won't be flagged.</div>`,
+  );
+  out.push(
+    s.condFile
+      ? `<div class="ok">High-risk conditions: ${text.listSource(s.condFile)} (${s.conditions.length} conditions)</div>`
+      : `<div class="err">No high-risk conditions list loaded. ${text.dataProblem("cond")} High-risk conditions won't be flagged.</div>`,
+  );
+  out.push(
+    s.surgFile
+      ? `<div class="ok">Surgeon mnemonics: ${text.listSource(s.surgFile)} (${s.surgeons.length} surgeons)</div>`
+      : `<div class="err">No surgeon mnemonics list loaded. ${text.dataProblem("surg")} Medical boarders on Surgery wards won't be found.</div>`,
+  );
+  if (s.files.length) {
+    out.push(
+      `<div>${text.reportsHeading}</div><ul>` +
+        s.files
+          .map(
+            (f) =>
+              `<li>${esc(f.name)} (${f.kind}${text.fileMeta(f)}): ${
+                [
+                  ...f.wards.map(esc),
+                  ...(f.noRecords
+                    ? [
+                        `${f.noRecords} &ldquo;No records found&rdquo; page${f.noRecords > 1 ? "s" : ""} (closed ward${f.noRecords > 1 ? "s" : ""})`,
+                      ]
+                    : []),
+                ].join(", ") || '<span class="err">no wards found</span>'
+              }</li>`,
+          )
+          .join("") +
+        "</ul>",
+    );
+  }
+  const warns = [
+    ...s.warnings,
+    ...(s.critProblems || []).map((p) => `${text.problemPrefix("crit")}${p}`),
+    ...(s.condProblems || []).map((p) => `${text.problemPrefix("cond")}${p}`),
+  ];
+  if (s.wards.size && !s.reviews.size)
+    warns.push(
+      "No review list loaded: the Unreviewed items columns will show \u2013.",
+    );
+  const closed = s.directory.map((d) => d.ward).filter((c) => !s.wards.has(c));
+  const noRecords = noRecordPages(s);
+  if ((s.wards.size || noRecords) && closed.length !== noRecords)
+    warns.push(
+      `${closed.length} directory ward(s) have no ward list data and are shown as Closed${closed.length ? ` (${closed.join(", ")})` : ""}, but ${noRecords} \u201cNo records found\u201d page(s) were loaded. Check that a ward list was run for every ward.`,
+    );
+  for (const w of combined(s).wards.values()) {
+    const match = matchReviews(s, w);
+    if (match && match.unmatched.length)
+      warns.push(
+        `${w.code}: ${match.unmatched.length} unreviewed item(s) not matched to a patient on the ward list (see Patient details).`,
+      );
+  }
+  for (const w of s.wards.values()) {
+    const st = wardStats(s, w);
+    const rv = s.reviews.get(w.code);
+    if (rv && isStale(s, w.code, rv))
+      warns.push(
+        staleWarning(
+          s,
+          w.code,
+          rv,
+          "review list",
+          "the Unreviewed items columns will show \u2013",
+        ),
+      );
+    else if (s.reviews.size && !rv)
+      warns.push(
+        `${w.code}: no review list loaded (if this ward has no unreviewed items, its review list may not have been printed).`,
+      );
+    const hx = s.hxWards.get(w.code);
+    if (hx && isStale(s, w.code, hx))
+      warns.push(
+        staleWarning(
+          s,
+          w.code,
+          hx,
+          "ward list with history",
+          "past medical history, and the critical medicines and high-risk conditions found in it, will not be shown",
+        ),
+      );
+    if (w.withHx)
+      warns.push(
+        `${w.code}: only a ward list with history was loaded. It has no admission times, so Hx hours are counted from midnight on the admission date; load the normal ward list too for exact times.`,
+      );
+    if (w.reportedTotal != null && w.reportedTotal !== st.pts)
+      warns.push(
+        `${w.code}: found ${st.pts} patients but the report total says ${w.reportedTotal}.`,
+      );
+    if (st.unknown.length)
+      warns.push(
+        `${w.code}: unrecognised status counted as Hx for bed(s) ${st.unknown.join(", ")}.`,
+      );
+    if (st.noAdmit.length)
+      warns.push(
+        `${w.code}: admission date not found for Hx bed(s) ${st.noAdmit.join(", ")}; not included in the Hx time columns.`,
+      );
+    const noCons = findsBoarders(s, w)
+      ? w.patients.filter((p) => !p.consultant).map((p) => p.bed)
+      : [];
+    if (noCons.length)
+      warns.push(
+        `${w.code}: consultant not found for bed(s) ${noCons.join(", ")}; not checked for medical boarders.`,
+      );
+    if (s.dirFile && !dirEntry(s, w.code))
+      warns.push(
+        `${w.code} is not in the ward directory; add it on the Ward directory page.`,
+      );
+  }
+  if (warns.length)
+    out.push(
+      '<div class="warn">Check:</div><ul class="warn">' +
+        warns.map((x) => `<li>${esc(x)}</li>`).join("") +
+        "</ul>",
+    );
+  // Everything goes in a collapsed "Logs" list; a missing or broken
+  // data file is also shown outside it so it can't be missed
+  const errs = out.filter((x) => x.startsWith('<div class="err">'));
+  const n = s.files.length;
+  const summary = [
+    `${n} report${n === 1 ? "" : "s"} loaded`,
+    ...(warns.length
+      ? [
+          `<span class="warn">${warns.length} check${warns.length === 1 ? "" : "s"}</span>`,
+        ]
+      : []),
+    ...(errs.length
+      ? [
+          `<span class="err">${errs.length} list${errs.length === 1 ? "" : "s"} not loaded</span>`,
+        ]
+      : []),
+  ].join(", ");
+  return (
+    errs.join("") +
+    `<details id="logs"${logsOpen ? " open" : ""}><summary>Logs &ndash; ${summary}</summary><div class="logs-body">${out.join("")}</div></details>`
+  );
+}

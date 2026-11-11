@@ -1,0 +1,113 @@
+# Pharmacy Workload Planner
+
+Builds the daily directorate workload table from Pharmacy **Ward List** and
+**Review List** reports, flags critical medicines and high-risk conditions for
+patients needing a medicines history, and finds medical boarders on surgical
+wards.
+
+One source, two products:
+
+| Product                                      | Built with                                                                           | Output                                                                |
+| -------------------------------------------- | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
+| Browser version, opened from a shared folder | `npm run build:browser`                                                              | `dist/browser/` (`Workload Planner.html` + `lib/` + list files)       |
+| Power Apps / Teams code component            | `npm run build:pcf`, then `dotnet build -c Release` in `pcf/WorkloadPlannerSolution` | `pcf/WorkloadPlannerSolution/bin/Release/WorkloadPlannerSolution.zip` |
+
+User guides: `docs/How to use the Workload Planner.md`,
+`docs/Workload Planner - User Guide.txt`. Power App setup: `docs/SETUP.md`.
+
+## How the code is organised
+
+```
+src/
+  core/            the logic, with no page code (testable on its own)
+    wardList.ts      reading Ward List reports (incl. ward list with history)
+    reviewList.ts    reading Review List reports (unreviewed prescriptions)
+    pages.ts         PDF/text page handling (PDF.js rows <-> fixed-width text)
+    lists.ts         the four lists; critical medicine and high-risk condition matching
+    reports.ts       loading reports, newest-report rules, re-reading stored reports
+    wards.ts         workload statistics, combined wards, directorates, boarders
+    table.ts         the workload table (screen, email, text, CSV)
+    details.ts       the patient details section
+    status.ts        the status box and its checks
+    editors.ts       list editor fields and the checks made before saving
+  ui/              the page shared by both products (template, buttons, editors)
+    host.ts          what each product must provide (PlannerHost)
+  hosts/browser/   browser version: loads the .js lists, saves into the folder
+  hosts/pcf/       Power App: SharePoint round trip, built-in lists
+  styles/planner.css
+data/              the four lists (the browser version's files; the Power App's built-in copies)
+lib/               PDF.js 3.11.174 (pinned by checksum)
+pcf/               the PCF project and the solution that packages it
+scripts/           build, network check, legacy capture and parity scripts
+tests/             unit tests, synthetic fixtures, legacy goldens, test harness
+```
+
+A change to `src/core` or `src/ui` changes **both** products. Product-specific
+behaviour lives only in `src/hosts/*`, passed to the page through `PlannerHost`.
+
+## Commands
+
+```bash
+npm ci                                  # once (root tooling)
+npm ci --prefix pcf/WorkloadPlannerPCF  # once (Power Apps tooling)
+
+npm run check        # typecheck, lint, format check, unit tests
+npm run build        # browser version + PCF control (development build)
+npm run parity       # runs both built products in headless Chrome and compares
+                     # them with the legacy goldens (needs Chrome)
+```
+
+`npm run parity:private` does the same with real reports from
+`WP_PRIVATE_REPORTS` (default: the legacy repo's `Ward Reports/Examples`),
+printing pass/fail only. Use it before releasing a change to report reading.
+
+### Releasing
+
+- Browser: `npm run build:browser`, then copy **only** `dist/browser/Workload Planner.html`
+  (and `lib/` if it changed) into the shared folder. Don't copy the list files
+  over the live ones: they hold everyone's saved edits.
+- Power App: bump `version` in `pcf/WorkloadPlannerPCF/WorkloadPlanner/ControlManifest.Input.xml`
+  and `<Version>` in `pcf/WorkloadPlannerSolution/src/Other/Solution.xml`, then
+  follow `docs/SETUP.md` step 1.
+- The Power App's built-in lists are generated from `data/*.js` on every build
+  (`scripts/prepare-pcf.mjs`), so update `data/` when the shared folder's lists change.
+
+## Tests
+
+- `tests/unit/core-parity.test.ts` replays each scenario through `src/core` and
+  checks every table, email, text, CSV, patient details and status string is
+  exactly what the legacy `Workload Planner.html` produced.
+- `npm run parity` checks the built page and control end to end (markup,
+  clipboard, editors, navigation) against the legacy goldens.
+- `tests/unit/check-no-network.test.ts` checks the network guard still catches problems.
+- Goldens (`tests/golden/`) were captured from the legacy tool with
+  `npm run capture:legacy` (see `tests/golden/META.json` for the legacy commit).
+  Fixtures in `tests/fixtures/mock/` are synthetic.
+
+## Differences from the legacy versions
+
+The refactor keeps behaviour identical except:
+
+1. Browser version: confirmation boxes (delete a row, discard changes) use the
+   in-page box the Power App already used, instead of the browser's `confirm()`.
+2. Browser version: reports are re-read together each time files are added
+   (ward lists first, then review lists), as the Power App already did. The
+   table is the same; when files are dropped in separate batches, the "Reports
+   loaded" list in the status box may be in a different order, and "couldn't
+   read this file" warnings from an earlier drop are replaced by those of the
+   latest one.
+3. Browser version: if copying to the clipboard fails, the fallback copy method
+   is the Power App's (which also keeps Windows line breaks for the EMR).
+4. Power App: the built-in lists now come from `data/` (the current lists,
+   including recent surgeon mnemonics changes) instead of a hand-made copy.
+5. Both versions: the controls bar (Directorate, staffing tick box, Columns,
+   Copy) stays hidden until reports are loaded; the legacy versions showed it
+   with an empty Directorate box. Boarders values are centred in their cells.
+6. Both versions: medical boarders are found on wards ticked **Surgical ward**
+   on the Ward directory page (a new `surgical` field in the ward directory)
+   instead of on every ward in the Surgery directorate. A directory saved
+   without the field treats Surgery wards, STWARD1 and STSURGIP as surgical.
+   The Boarders column is shown by default wherever a surgical ward is shown
+   (e.g. STDH, All loaded wards), not just for Surgery. The parity tests pin
+   the old column default (`LEGACY_COLUMNS` in `tests/support/runner.ts`) and
+   accept the new directory column (`tests/support/accepted.ts`).

@@ -1,0 +1,560 @@
+PHARMACY WORKLOAD PLANNER - USER GUIDE
+======================================
+
+The Workload Planner builds the daily directorate workload table from three
+Meditech reports. There are two versions, which look and work almost
+identically:
+
+  - The BROWSER version: "Workload Planner.html" in the shared folder,
+    opened in Microsoft Edge. Everything stays on your own PC; nothing is
+    uploaded or sent anywhere.
+  - The POWER APP version: the same planner in the team's Power App /
+    Teams channel tab. Reports you load are SHARED with everyone who opens
+    the app and are permanently deleted 12 hours after upload.
+
+Sections 1-2 and 10-13 explain the differences between the versions. The
+day-to-day steps (sections 3-9) are the same in both.
+
+Screenshot markers such as [SCREENSHOT 1: ...] show where a picture belongs.
+
+
+CONTENTS
+--------
+  1. The two versions - which should I use?
+  2. Before you start
+  3. The three reports you need (always PDF)
+  4. Step 1 - Run the reports in the EMR
+  5. Step 2 - Save the PDFs
+  6. Step 3 - Open the planner and load the reports
+  7. Step 4 - Check the status box
+  8. Step 5 - Choose the directorate and fill in the table
+  9. Step 6 - Copy the table into an email
+ 10. Step 7 - Patient details, critical medicines and printing
+ 11. Closed wards
+ 12. Keeping the lists up to date
+ 13. Sharing reports with the team (Power App version)
+ 14. Troubleshooting
+
+
+------------------------------------------------------------------------------
+1. THE TWO VERSIONS - WHICH SHOULD I USE?
+------------------------------------------------------------------------------
+
+Both versions read the same reports, produce the same table and have the same
+Ward directory, Critical medicines, High-risk conditions and Surgeon
+mnemonics pages. The difference is where the reports and lists are stored:
+
+  BROWSER VERSION ("Workload Planner.html" in the shared folder)
+
+    - Opened in Microsoft Edge (or Chrome) straight from the shared drive.
+    - Reports are read on your own PC only. Nobody else sees them and
+      nothing leaves your computer.
+    - "Clear reports" clears your screen only.
+    - The four lists are saved as .js files in the shared folder, so a save
+      applies for everyone the next time they open the page.
+
+  POWER APP VERSION (in Teams / Power Apps)
+
+    - Opened from the team's Power App, usually pinned as a tab in the
+      Teams channel.
+    - Reports you load are uploaded to the team's SharePoint site so
+      EVERYONE who opens the app sees the same reports - you don't each
+      need to load them. Each report is permanently deleted 12 hours after
+      it was uploaded.
+    - "Clear reports (for everyone)" permanently deletes the shared reports
+      for the whole team straight away.
+    - "Refresh" picks up reports and list changes uploaded by colleagues.
+      The app also refreshes itself every 5 minutes.
+    - The four lists are saved inside the app and apply to everyone
+      straight away. Until a list is first saved, a built-in copy is used.
+
+Use the Power App version when the team shares the day's reports; use the
+browser version if the app is unavailable or you want to check a report
+without sharing it.
+
+Note: typed-in boxes (pharmacists, comments, boarders, staffing) are NOT
+shared and NOT saved in either version. They stay on your screen only.
+
+
+------------------------------------------------------------------------------
+2. BEFORE YOU START
+------------------------------------------------------------------------------
+
+BROWSER VERSION - what's in the folder
+
+Keep these together in the same folder on the shared drive. Don't rename or
+move them:
+
+  Workload Planner.html      The tool - this is the file you open.
+  lib (folder)               The PDF reader the tool uses. Do not delete.
+  ward_directory.js          The list of wards, specialties and directorates.
+  critical_meds.js           The critical medicines (and exceptions) to flag.
+  high_risk_conditions.js    High-risk conditions to look for in past
+                             medical history.
+  surgeon_mnemonics.js       Surgeons and their ward list mnemonics, used to
+                             find medical boarders on Surgery wards.
+  ward_codes.docx            Word list of ward codes. Rewritten automatically
+                             when the ward directory is saved - don't edit it.
+
+The ward directory, critical medicines, high-risk conditions and surgeon
+mnemonics lists load by themselves when the page opens. You never need to
+select them.
+
+Use Microsoft Edge to open the tool.
+
+[SCREENSHOT 1: The Workload Planner folder in File Explorer]
+
+POWER APP VERSION - opening the app
+
+Open the app from the Teams channel tab, or from Power Apps in the browser.
+The planner fills the screen; there is nothing to install and no folder is
+needed. Sign in with your normal work account if asked.
+
+The first time the app is used, its lists are built-in copies. Once anyone
+saves a list from one of the editor pages, the saved list is used for
+everyone instead.
+
+[SCREENSHOT 2: The Workload Planner open in a Teams channel tab]
+
+
+------------------------------------------------------------------------------
+3. THE THREE REPORTS YOU NEED (ALWAYS PDF)
+------------------------------------------------------------------------------
+
+Always save the reports as PDF files. The tool can also read text files, but
+PDFs show drug names in full and give the most reliable results.
+
+Every day, run and save all three of these:
+
+  a) WARD LIST ("Pharmacy Wardlist")
+     Every patient on each ward, with their review status and admission
+     date and time. This gives the main counts in the table (patients, Hx,
+     UQ, Q, PRI, TMR, PRC, and hours since admission).
+
+  b) WARD LIST WITH HISTORY ("Pharmacy Wardlist with History")
+     The same ward list, but with each patient's past medical history
+     printed underneath them. Hx patients' history is checked against the
+     high-risk conditions and critical medicines lists. It has no admission
+     times, so you still need the normal ward list as well.
+
+  c) UNREVIEWED LIST ("Unreviewed med list2")
+     Every unreviewed prescription, with location, drug, dose, directions,
+     prescription date and type. This gives the "Unreviewed items" columns
+     and the CRITICAL MEDS flags.
+
+A single report can cover all your wards; you don't need one file per ward.
+The tool works out which report is which by itself, so the file names don't
+matter.
+
+Note: the "Unreviewed orders summary report" (counts only, one line per
+location) is a different report and isn't used. Use the full unreviewed
+list that lists each prescription.
+
+
+------------------------------------------------------------------------------
+4. STEP 1 - RUN THE REPORTS IN THE EMR
+------------------------------------------------------------------------------
+
+Two buttons at the top of the Workload table page let you paste ward codes
+and order types straight into the EMR report screen.
+
+  1. Open the planner (Workload Planner.html, or the app in Teams). The
+     buttons are above the report drop box.
+
+     [SCREENSHOT 3: The Copy ward codes for reports / Copy order types
+      buttons]
+
+  2. In the EMR, open the report you want to run.
+
+     [SCREENSHOT 4: The EMR report screen where ward codes are entered]
+
+  3. Click "Copy ward codes for reports". This copies every ward code from
+     the Ward directory at once, one per line. Paste it into the EMR's ward
+     box with Ctrl+V.
+
+     [SCREENSHOT 5: Ward codes pasted into the EMR]
+
+  4. For the unreviewed list, the EMR also asks for order types. Click
+     "Copy order types". This copies SCH, PRN, ONE and STA, one per line,
+     then paste into the order type box with Ctrl+V.
+
+     [SCREENSHOT 6: Order types pasted into the EMR]
+
+     (Both buttons copy the list the same way Microsoft Word does, which is
+     what the EMR needs to accept a whole list in one paste.)
+
+  5. Run the report and choose to output it as a PDF.
+
+     [SCREENSHOT 7: Choosing PDF output in the EMR]
+
+  6. Repeat for each of the three reports: the ward list, the ward list
+     with history, and the unreviewed list.
+
+
+------------------------------------------------------------------------------
+5. STEP 2 - SAVE THE PDFS
+------------------------------------------------------------------------------
+
+BROWSER VERSION
+
+  1. Save each PDF into the Workload Planner folder, or a subfolder inside
+     it (for example "Ward Reports").
+
+  2. Remove or move the previous day's reports first. If two reports for
+     the same ward are loaded, the newest is used and a note is shown.
+     Clearing out old files avoids confusion.
+
+     [SCREENSHOT 8: The three PDFs saved in the Ward Reports folder]
+
+POWER APP VERSION
+
+  Save each PDF anywhere you can find it (for example your Downloads
+  folder). The files themselves aren't kept: when you load them the app
+  reads the report text and stores that in the team's SharePoint site,
+  where everyone can see it until it is deleted 12 hours later.
+
+
+------------------------------------------------------------------------------
+6. STEP 3 - OPEN THE PLANNER AND LOAD THE REPORTS
+------------------------------------------------------------------------------
+
+  1. Click "Workload table" in the blue bar at the top (this is the page
+     that opens first).
+
+  2. Load the three PDFs in one of these ways:
+
+       - Click "Choose folder..." and select the folder the PDFs are in
+         (subfolders are included). The browser may ask you to confirm
+         that you want to share the folder's files with the page; this is
+         normal.
+       - Click "Choose files..." and select the three PDFs.
+       - Drag the three PDFs onto the page (in the browser version you can
+         drop them anywhere; in the app, drop them on the planner).
+
+     [SCREENSHOT 9: The drag-and-drop box and Choose folder / Choose files
+      buttons]
+
+  3. Large reports can take a few seconds to read.
+
+  POWER APP VERSION: loading a report uploads it for the whole team - the
+  message "Saving ... report(s) for everyone" appears while it is saved,
+  then the status box shows who uploaded it and when. Before uploading,
+  check whether a colleague has already loaded today's reports: if the
+  status box already lists them, you don't need to load them again.
+
+  To start again:
+    - Browser version: click "Clear reports" and load the files again.
+      Only your own screen is cleared.
+    - Power App version: click "Clear reports (for everyone)". This
+      PERMANENTLY deletes the shared reports for the whole team, so the
+      app asks you to confirm first. Reports someone else uploaded can
+      also be cleared this way.
+
+
+------------------------------------------------------------------------------
+7. STEP 4 - CHECK THE STATUS BOX
+------------------------------------------------------------------------------
+
+Under the load buttons, the status box lists each report it found and the
+wards in it. Check that it shows all three:
+
+  - a "ward list"
+  - a "ward list with history"
+  - a "review list" (the unreviewed list)
+
+Then read any "Check:" warnings. Common ones:
+
+  - A patient total that doesn't match the total printed on the report.
+  - The number of unreviewed items found doesn't match the report's
+    Grand Total.
+  - A ward that isn't in the ward directory.
+  - Wards shown as Closed don't match the "No records found" pages (usually
+    means a ward's report wasn't run).
+  - "No review list loaded" - the unreviewed list is missing.
+  - A review list or ward list with history ignored because it was run
+    more than an hour before or after the ward list. Re-run them close
+    together (or load the newer copy) so the figures match.
+
+POWER APP VERSION: the status box also shows who uploaded each report and
+when, and reminds you that reports are shared and cleared 12 hours after
+upload. Reports uploaded more than 12 hours ago are no longer shown.
+
+[SCREENSHOT 10: The status box listing the three reports, with an example
+ Check: warning]
+
+
+------------------------------------------------------------------------------
+8. STEP 5 - CHOOSE THE DIRECTORATE AND FILL IN THE TABLE
+------------------------------------------------------------------------------
+
+  1. Choose your directorate from the "Directorate" drop-down.
+
+  2. Check the Boarders column, then fill in the other white boxes by hand
+     where needed:
+       - Boarders (Surgery only, unless switched on under "Columns...").
+         On wards in the Surgery directorate this fills in by itself with
+         the bed numbers of medical boarders: patients whose Consultant
+         mnemonic on the ward list isn't on the Surgeon mnemonics list.
+         Hover over the box to see each boarder's consultant. The Total
+         row shows the number of boarders. You can still change the box by
+         hand. On other wards, type the number of boarders.
+       - Optionally tick "Include staffing & pharmacist allocation". This
+         adds the Co-ordinator / Meds Rec boxes and the AM / PM pharmacist
+         and Comment columns. Each pharmacist's name is coloured
+         automatically.
+       - Press Enter in a box to jump down to the same box on the next
+         ward.
+
+  3. "Columns..." lets you choose which columns are shown (and copied).
+     Choices are remembered on that computer.
+
+  Anything you type is NOT saved (and in the app it is NOT shared). Copy
+  the table into your email before closing or refreshing the page.
+
+[SCREENSHOT 11: The controls bar - Directorate drop-down, staffing tickbox,
+ Columns..., Copy]
+
+[SCREENSHOT 12: A completed workload table for one directorate]
+
+What the columns mean:
+
+  Pts.                   Patients on the ward list.
+  Hx. Total              Patients with no status (history needed).
+                         Unrecognised statuses are counted here too.
+  Hx. 18-24 / 24-48 /    Hx patients by time since admission, measured to
+  >48 hrs                when the ward list was run. Total also includes
+                         those admitted less than 18 hrs ago.
+  UQ, Q, PRI, TMR, PRC   Patients by status (UQ = Urgent Queries,
+                         Q = Outstanding Queries, PRI = Review Incomplete,
+                         TMR = Tech Meds Rec, PRC = Review Complete).
+  PRI >24 hrs            PRI not updated for more than 24 hrs.
+  Not r/v >1 week        Patients with a status not reviewed for 7+ days.
+  Unreviewed items       Items on the unreviewed list: Total, and those
+  Total / >48 hrs /      prescribed more than 48 hrs / 7 days ago.
+  >7 days                "-" means no unreviewed list was loaded for that
+                         ward.
+
+
+------------------------------------------------------------------------------
+9. STEP 6 - COPY THE TABLE INTO AN EMAIL
+------------------------------------------------------------------------------
+
+  1. Click "Copy".
+  2. Open a new Outlook email and paste with Ctrl+V. The colours and
+     borders are kept.
+
+  [SCREENSHOT 13: The table pasted into an Outlook email]
+
+
+
+------------------------------------------------------------------------------
+10. STEP 7 - PATIENT DETAILS, CRITICAL MEDICINES AND PRINTING
+------------------------------------------------------------------------------
+
+"Patient details" at the bottom of the page lists every ward in the chosen
+directorate. It is for checking and printing; it is NOT copied into the
+email.
+
+  - Click a ward to expand it. Each patient's bed, status, last review,
+    hours since admission (Hx patients) and number of unreviewed items are
+    shown.
+  - "Expand all" / "Collapse all" open or close every ward.
+  - The "Show" tickboxes filter by status, e.g. only "Hx required".
+  - "Print" next to a ward prints that ward; "Print all ward lists" prints
+    every ward in the directorate, one per page. Printing uses the same
+    filter, so you can print only the patients you need.
+  - Tick "Space for written notes" to leave room for handwritten notes.
+
+  [SCREENSHOT 14: An expanded ward in Patient details]
+
+Flags for Hx patients (shown in the Comments column):
+
+  CRITICAL MEDS (red)
+    An unreviewed prescription is on the critical medicines list. Hover
+    over the name to see the prescription. Exceptions are applied first -
+    for example, Enoxaparin at 40 MG or less is not flagged. A grey (i)
+    means a medicine matched but was skipped by an exception; hover to see
+    why.
+
+  HIGH-RISK CONDITIONS (purple)
+    A condition from the high-risk conditions list was found in the past
+    medical history (from the ward list with history). Hover to see the
+    history line. A name ending in "?" was matched allowing for a spelling
+    mistake, so check it.
+
+  Medical boarder (blue), on Surgery wards
+    The patient's consultant mnemonic (shown in brackets) isn't on the
+    Surgeon mnemonics list. If a surgeon is wrongly shown as a boarder,
+    add their mnemonic on the Surgeon mnemonics page.
+
+  Unreviewed items that can't be matched to a patient on the ward list
+  (for example, the patient has moved or been discharged) are listed in
+  red under that ward.
+
+  [SCREENSHOT 15: A patient with CRITICAL MEDS and HIGH-RISK CONDITIONS
+   flags, with the hover text showing]
+
+
+------------------------------------------------------------------------------
+11. CLOSED WARDS
+------------------------------------------------------------------------------
+
+A closed ward's ward list prints a page that says only "No records found."
+Any ward in the directory with no ward list data shows in the table as
+"Closed" (in red). Its pharmacist and comment boxes can still be filled in.
+Closed wards are not included in the totals.
+
+If the number of Closed wards doesn't match the number of "No records
+found" pages, a Check: warning appears. This usually means a ward's report
+wasn't run or saved.
+
+[SCREENSHOT 16: A Closed ward in the workload table]
+
+
+------------------------------------------------------------------------------
+12. KEEPING THE LISTS UP TO DATE
+------------------------------------------------------------------------------
+
+Use the buttons in the blue bar at the top:
+
+  Ward directory
+    Each ward's code (must match the report exactly, e.g. EAU:1-3),
+    display name, specialty and directorate, and the order wards appear
+    in. "Part of (combined ward)" joins wards that are run as separate
+    reports, such as the EAU parts, into one row.
+
+  Critical medicines
+    Each medicine's name, aliases (other names such as brands) and
+    exceptions (e.g. "Dose is at or below 40 MG" for Enoxaparin).
+
+  High-risk conditions
+    Each condition's name, aliases and exceptions (e.g. Epilepsy with
+    "History line contains: family history").
+
+  Surgeon mnemonics
+    Each surgeon's name, specialty and the mnemonic printed in the ward
+    list's Consultant column (e.g. JATJ). Must match the ward list
+    exactly (capitals don't matter). Used to find medical boarders on
+    Surgery wards.
+
+A dot next to a page button means there are unsaved changes on that page.
+"Discard changes" goes back to the saved list.
+
+SAVING IN THE BROWSER VERSION
+
+  Click the "Save ... .js" button on that page. The first time, choose the
+  Workload Planner folder and allow Edge to edit files. Changes apply for
+  everyone the next time they open the planner. Keep a copy of the old
+  file before making big changes.
+
+  Saving the ward directory also updates ward_codes.docx and the ward
+  codes copied by "Copy ward codes for reports".
+
+SAVING IN THE POWER APP VERSION
+
+  Click "Save" on that page. There is no file or folder to choose: the
+  list is saved inside the app and applies to everyone straight away
+  (others see it on their next refresh). The status box shows who last
+  saved the list and when. The built-in lists are only used until a list
+  is first saved this way.
+
+[SCREENSHOT 17: The Critical medicines page with an exception added]
+
+
+------------------------------------------------------------------------------
+13. SHARING REPORTS WITH THE TEAM (POWER APP VERSION)
+------------------------------------------------------------------------------
+
+This section only applies to the Power App version.
+
+  - Loading a report shares it. Everyone who opens the app sees the same
+    reports, whoever uploaded them, so only one person needs to load them
+    each day. The status box shows who uploaded each report and when.
+
+  - Reports are permanently deleted 12 hours after upload. Load the day's
+    reports in the morning; there is no need to clear them afterwards.
+    Yesterday's reports simply won't be there today.
+
+  - "Refresh" picks up anything a colleague has uploaded or saved since
+    you opened the app. The app also refreshes itself every 5 minutes.
+
+  - "Clear reports (for everyone)" deletes ALL the shared reports
+    immediately and permanently, for the whole team - you'll be asked to
+    confirm. Use it if the wrong reports were uploaded.
+
+  - Reports are stored in the team's SharePoint site while the app is in
+    use. They contain patient details, so only share the app with the
+    pharmacy team.
+
+  - Typed-in boxes (pharmacists, comments, boarders, staffing, column
+    choices) are still your own - they are never shared or saved.
+
+
+------------------------------------------------------------------------------
+14. TROUBLESHOOTING
+------------------------------------------------------------------------------
+
+  A report isn't listed in the status box
+    Check it was saved as a PDF and loaded. Re-run it if it may be
+    incomplete. Power App: if a colleague loaded the reports, click
+    "Refresh".
+
+  "No review list loaded" / Unreviewed items show "-"
+    The unreviewed list wasn't loaded, or doesn't include that ward. Check
+    the order types (SCH, PRN, ONE, STA) and wards were entered when
+    running it.
+
+  No HIGH-RISK CONDITIONS shown
+    Check the status box lists a "ward list with history". Only Hx
+    patients are checked.
+
+  No CRITICAL MEDS shown
+    Check the status box says the critical medicines list is loaded. Only
+    Hx patients with unreviewed items (or matching history) are checked.
+
+  A surgeon's patients are listed as Boarders
+    Their mnemonic is missing from (or different on) the Surgeon mnemonics
+    page. Check the mnemonic in the bed's hover text or in Patient
+    details, and add or correct it.
+
+  A ward is missing from the table
+    Check it's on the Ward directory page with the right directorate.
+    Wards not in the directory appear under "Not in directory" in the
+    drop-down.
+
+  Pasting a list into the EMR only pastes one line
+    Use "Copy ward codes for reports" or "Copy order types", or copy from
+    ward_codes.docx (browser version) in Word.
+
+  Dragging files onto the page does nothing
+    Drag the PDF files themselves (not the folder) from File Explorer, or
+    use "Choose folder..." / "Choose files..." instead. Power App: drop
+    them onto the planner, not the Teams window around it.
+
+  "Cannot read ... the lib folder is missing" (browser version)
+    The lib folder must be in the same folder as Workload Planner.html.
+
+  "ward_directory.js is missing" (or another list) (browser version)
+    The file must sit next to Workload Planner.html with exactly that
+    name.
+
+  "The saved ... couldn't be read" (Power App version)
+    The list saved in the app can't be read. Re-save it from its page;
+    if that doesn't work, ask whoever maintains the app.
+
+  Old figures are showing
+    Browser version: click "Clear reports" and load the folder again.
+    Power App version: click "Refresh". Reports over 12 hours old are
+    removed automatically, so check the upload times in the status box.
+
+  Reports disappeared during the day (Power App version)
+    Reports are deleted 12 hours after upload. Re-load the PDFs - or ask
+    whoever uploaded them to - and check the upload times in the status
+    box.
+
+  A colleague can't see the reports I loaded (Power App version)
+    Check they have opened the same app and waited a moment (the app
+    refreshes itself every 5 minutes), or ask them to click "Refresh".
+
+  The email loses its formatting
+    Paste with Ctrl+V into a new Outlook email in HTML format.

@@ -1,0 +1,40 @@
+{
+  "legacyCommit": "6b8d251d9320237f7cebc7f6c15927e9734c0400",
+  "legacyWorkingTreeChanges": [
+    "M surgeon_mnemonics.js"
+  ],
+  "frozenTime": "2026-11-02T09:00:00.000Z",
+  "timezone": "Europe/London",
+  "chromeVersion": "Chrome/156.0.8078.81",
+  "node": "v22.14.0",
+  "targets": [
+    "legacy-html",
+    "legacy-pcf"
+  ],
+  "scenarios": [
+    "txt-all",
+    "txt-wl-only",
+    "txt-wl-rl",
+    "txt-hx-only",
+    "txt-rl-only",
+    "pdf-all",
+    "txt-all-typed",
+    "txt-all-columns",
+    "txt-batches-wl-rl-hx",
+    "txt-batches-rl-then-wl",
+    "txt-clear-reload",
+    "details-filters",
+    "ward-codes-copy",
+    "editors-initial"
+  ],
+  "sha256": {
+    "legacy/Workload Planner.html": "c4a4e16a2a58b082ac407a22e9d702eb01b0a56e6769729183cf3936baac48b8",
+    "legacy/PowerApp/WorkloadPlannerPCF/WorkloadPlanner/planner.ts": "3db732694341426a1c064dc7a8dde796da091f138d049f26748f06b2de5412f5",
+    "tests/fixtures/mock/surgicalreviewlist.pdf": "b603fe0fd9ac931c59a8268cd8d0225f3b434b4d2f217ee831f9bc664110c2ea",
+    "tests/fixtures/mock/surgicalreviewlist.txt": "17a02238063a7fd4c903b0750a8cd4e479655c36376bd8605d19d42c3c36fde8",
+    "tests/fixtures/mock/surgicalwardlist.pdf": "e8e857b1e353e54c507e2b630ebab3bdcd0ea95bb9af0e3e7982aa0ee8e287f7",
+    "tests/fixtures/mock/surgicalwardlist.txt": "0f0db9917fbf7772fb8d90ec9120f24acaba2194a3cc722b8af2232425fa9fd1",
+    "tests/fixtures/mock/surgicalwardlistwithhx.pdf": "6cd755f78d8b37f2db9a19e3e3bb34742b779f67bf3267d9d9526a64e161e5c5",
+    "tests/fixtures/mock/surgicalwardlistwithhx.txt": "b82efcb52800748edbd8da3d3bb69b83c634e6b53ba030f7127d2cfd2807c6f7"
+  }
+}

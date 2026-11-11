@@ -1,0 +1,84 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { runInNewContext } from "node:vm";
+import { DATA_DIR } from "./paths.js";
+import { FROZEN_ISO, HOST_USER } from "./time.js";
+
+export type ListKind = "dir" | "crit" | "cond" | "surg";
+
+// Same keys the legacy page reads from each data file's global object
+const LISTS: { kind: ListKind; file: string; global: string; key: string }[] = [
+  {
+    kind: "dir",
+    file: "ward_directory.js",
+    global: "WARD_DIRECTORY",
+    key: "wards",
+  },
+  {
+    kind: "crit",
+    file: "critical_meds.js",
+    global: "CRITICAL_MEDS",
+    key: "medications",
+  },
+  {
+    kind: "cond",
+    file: "high_risk_conditions.js",
+    global: "HIGH_RISK_CONDITIONS",
+    key: "conditions",
+  },
+  {
+    kind: "surg",
+    file: "surgeon_mnemonics.js",
+    global: "SURGEON_MNEMONICS",
+    key: "surgeons",
+  },
+];
+
+export interface ConfigRow {
+  Kind: ListKind;
+  Seq: number;
+  Parts: number;
+  Chunk: string;
+  SavedBy: string;
+  SavedAt: string;
+}
+
+export interface Lists {
+  items: Record<ListKind, unknown[]>;
+  configRows: ConfigRow[];
+}
+
+// Same limit the PCF planner uses to split saved text into SharePoint columns
+const CHUNK_CHARS = 30000;
+
+export async function loadLists(): Promise<Lists> {
+  const items = {} as Record<ListKind, unknown[]>;
+  const configRows: ConfigRow[] = [];
+  for (const l of LISTS) {
+    const source = await readFile(join(DATA_DIR, l.file), "utf8");
+    const sandbox: { window: Record<string, unknown> } = { window: {} };
+    runInNewContext(source, sandbox, { filename: l.file });
+    const holder = sandbox.window[l.global] as
+      Record<string, unknown> | undefined;
+    const list = holder?.[l.key];
+    if (!Array.isArray(list))
+      throw new Error(`${l.file}: ${l.global}.${l.key} is not an array`);
+    items[l.kind] = list;
+    const text = JSON.stringify(list);
+    const chunks: string[] = [];
+    for (let i = 0; i < text.length || chunks.length === 0; i += CHUNK_CHARS) {
+      chunks.push(text.slice(i, i + CHUNK_CHARS));
+    }
+    chunks.forEach((Chunk, Seq) =>
+      configRows.push({
+        Kind: l.kind,
+        Seq,
+        Parts: chunks.length,
+        Chunk,
+        SavedBy: HOST_USER,
+        SavedAt: FROZEN_ISO,
+      }),
+    );
+  }
+  return { items, configRows };
+}
