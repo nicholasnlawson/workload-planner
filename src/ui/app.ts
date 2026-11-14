@@ -12,20 +12,22 @@ import {
   buildStatus,
   buildText,
   colGroups,
+  columnShown,
   createState,
+  cutoffNote,
+  cutoffsFor,
   directorateOptions,
   editOf,
   esc,
-  hasSurgicalWard,
   LIST_KINDS,
   layoutName,
   loadList,
+  localColumnsKey,
   noRecordPages,
   ORDER_TYPES,
   PAGES,
   readReportFiles,
   rebuildReports,
-  shown,
   ST_FILTERS,
   type ColumnPrefs,
   type FileLike,
@@ -47,8 +49,9 @@ export function mountPlanner(root: HTMLElement, host: PlannerHost): PlannerApi {
   const optStaff = $<HTMLInputElement>("optStaff");
 
   // Column visibility preferences (from the "Columns..." button).
-  // Saved in the browser's local storage on this computer, separately for
-  // the Surgery layout and the General layout.
+  // Saved in the browser's local storage on this computer, for each
+  // directorate (older copies kept them for the Surgery layout and the
+  // General layout; see columnShown).
   const COL_KEY = "workloadPlanner.columns";
   let colPrefs: ColumnPrefs = {};
   try {
@@ -119,6 +122,7 @@ export function mountPlanner(root: HTMLElement, host: PlannerHost): PlannerApi {
   function renderTable() {
     $("tableWrap").innerHTML = buildHTML(state, view(), false);
     $("detailWrap").innerHTML = details();
+    $("cutoffNote").innerHTML = cutoffNote(state, String(dirSel.value));
   }
 
   function render() {
@@ -373,21 +377,24 @@ export function mountPlanner(root: HTMLElement, host: PlannerHost): PlannerApi {
   optStaff.addEventListener("change", renderTable);
 
   // --- Column chooser pop-up dialog ("Columns..." button) ---
+  // Choices are kept on this computer for the selected directorate; until
+  // one is made, the directorate settings' default columns are used.
   function renderColList() {
-    const l = layoutName(String(dirSel.value));
-    const surg = hasSurgicalWard(state, String(dirSel.value));
+    const sel = String(dirSel.value);
+    const name =
+      dirSel.selectedOptions[0]?.textContent ||
+      (sel === "__all" ? "All loaded wards" : sel);
+    const isShown = columnShown(state, colPrefs, sel);
     $("colFor").textContent =
-      (l === "surgery"
-        ? "These choices apply to the Surgery directorate."
-        : "These choices apply to all directorates other than Surgery, and to All loaded wards.") +
-      " They are remembered on this computer.";
-    $("colList").innerHTML = colGroups()
+      `These choices apply to ${name} and are remembered on this computer. ` +
+      '"Reset to defaults" goes back to the columns set for it on the Directorate settings page.';
+    $("colList").innerHTML = colGroups(cutoffsFor(state, sel))
       .map(
         ([g, items]) =>
           `<fieldset><legend>${g}</legend>${items
             .map(
               ([k, lab]) =>
-                `<label><input type="checkbox" data-col="${k}"${shown(colPrefs, k, l, surg) ? " checked" : ""}> ${lab}</label>`,
+                `<label><input type="checkbox" data-col="${k}"${isShown(k) ? " checked" : ""}> ${lab}</label>`,
             )
             .join("")}</fieldset>`,
       )
@@ -401,13 +408,17 @@ export function mountPlanner(root: HTMLElement, host: PlannerHost): PlannerApi {
     const t = e.target as HTMLInputElement;
     const k = t.dataset.col;
     if (!k) return;
-    const l = layoutName(String(dirSel.value));
-    colPrefs[l] = { ...(colPrefs[l] || {}), [k]: t.checked };
+    const key = localColumnsKey(String(dirSel.value));
+    colPrefs[key] = { ...(colPrefs[key] || {}), [k]: t.checked };
     saveColPrefs();
     renderTable();
   });
+  // Also forgets choices made before directorate settings existed (kept
+  // per staffing layout), so the directorate's default columns apply
   $("colReset").addEventListener("click", () => {
-    delete colPrefs[layoutName(String(dirSel.value))];
+    const sel = String(dirSel.value);
+    delete colPrefs[localColumnsKey(sel)];
+    delete colPrefs[layoutName(sel)];
     saveColPrefs();
     renderColList();
     renderTable();

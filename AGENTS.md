@@ -18,6 +18,16 @@
   never reintroduce `RemoveIf` on WorkloadReports.
 - Releases: bump the control version in `ControlManifest.Input.xml` and the solution version in
   `src/Other/Solution.xml`. The PCF built-in lists are generated from `data/*.js`.
+- Lists are `ListKind`s (`dir`, `crit`, `cond`, `surg`, `dset` = directorate settings); adding one
+  touches `LISTS`/`LIST_KINDS`, `ED`, both hosts' labels, `page.html`, `prepare-pcf.mjs` and
+  `tests/support/lists.ts`. Time cut-offs come from `cutoffsFor` (src/core/settings.ts); the
+  built-in values must keep the legacy output.
+  There is one built-in staffing table (`DEFAULT_STAFF_LAYOUT`); Surgery's legacy four-column
+  table is its row in `data/directorate_settings.js` (pinned by settings.test.ts).
+- `check-no-network.mjs` reads `from "..."` / `import "..."` anywhere in a file as an import, so
+  avoid the word "from" directly before a quote in strings and comments.
+- If `tests/fixtures/mock/` has local changes, core-parity fails against the goldens; verify in a
+  scratch copy with the committed fixtures (`git archive HEAD tests/fixtures/mock`).
 - New dependencies: exact versions published at least 7 days ago.
 - Never commit report files (`Ward Reports/`, `tests/private/`) – they contain patient data. Only the
   synthetic fixtures in `tests/fixtures/mock/` may be committed. The GitHub repository is public.

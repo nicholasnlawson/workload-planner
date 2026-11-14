@@ -14,12 +14,12 @@ import {
   csvName,
   directorateOptions,
   editOf,
+  LIST_KINDS,
   loadList,
   rebuildReports,
   readReportFiles,
   visibleWards,
   ST_FILTERS,
-  type ListKind,
   type PdfJsLike,
   type ReportDoc,
   type State,
@@ -29,6 +29,7 @@ import {
   browserStatusText,
   DATA_FILES,
 } from "../../src/hosts/browser/statusText";
+import { withoutDirSettings } from "../support/accepted.js";
 import { loadLists, type Lists } from "../support/lists.js";
 import { GOLDEN_DIR, MOCK_DIR } from "../support/paths.js";
 import { LEGACY_COLUMNS, type Golden } from "../support/runner.js";
@@ -76,7 +77,7 @@ interface Replay {
 
 async function replay(g: Golden): Promise<Replay> {
   const s = createState();
-  for (const kind of ["dir", "crit", "cond", "surg"] as ListKind[])
+  for (const kind of LIST_KINDS)
     loadList(s, kind, lists.items[kind], DATA_FILES[kind]);
   let docs: ReportDoc[] = [];
   const openWards = new Set<string>();
@@ -145,7 +146,10 @@ describe("core reproduces legacy Workload Planner.html", () => {
       it("status box", async () => {
         if (g.statusRaw == null) return;
         const { s } = await replay(g);
-        const got = buildStatus(s, browserStatusText([]), false);
+        // Intentional difference: the status box lists the directorate settings
+        const got = withoutDirSettings(
+          buildStatus(s, browserStatusText([]), false),
+        );
         // Intentional difference: reports dropped in separate batches are now
         // always re-read ward lists first (as the Power App always did), so
         // the "Reports loaded" list can be in a different order

@@ -14,6 +14,7 @@ const LISTS = {
   crit: ["critical_meds.js", "CRITICAL_MEDS", "medications"],
   cond: ["high_risk_conditions.js", "HIGH_RISK_CONDITIONS", "conditions"],
   surg: ["surgeon_mnemonics.js", "SURGEON_MNEMONICS", "surgeons"],
+  dset: ["directorate_settings.js", "DIRECTORATE_SETTINGS", "directorates"],
 };
 
 const out = {};

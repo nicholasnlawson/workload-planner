@@ -32,6 +32,7 @@ export const buildTemplate = (t: TemplateText): string => `<header>
       High-risk conditions
     </button>
     <button type="button" data-page="surgeons">Surgeon mnemonics</button>
+    <button type="button" data-page="settings">Directorate settings</button>
   </nav>
 </header>
 <main>
@@ -213,6 +214,123 @@ export const buildTemplate = (t: TemplateText): string => `<header>
   </section>
 
   <!--
+    PAGE: DIRECTORATE SETTINGS EDITOR
+    Sets, for each directorate, the workload table columns everyone sees by
+    default and the time cut-offs its columns use (the Hx time bands, PRI,
+    Not r/v and Unreviewed items ages). Saving makes the change for everyone.
+  -->
+  <section id="dsetPage" class="card" data-page="settings">
+    <h2>Directorate settings</h2>
+    <p class="legend">
+      Sets each directorate's <b>default columns</b> in the workload table and
+      the <b>time cut-offs</b> its columns use. The <b>Default</b> row is used
+      for every directorate without a row of its own, for any box left blank
+      in a directorate's row, and for <b>All loaded wards</b> and <b>Not in
+      directory</b>; a blank box shows the value it will use in grey. The
+      <b>Directorate</b> must match a directorate name in the Ward directory.
+      <b>Hx time bands</b> are the hours since admission at which each Hx
+      column starts, separated by commas: <b>18, 24, 48</b> gives the columns
+      18&ndash;24 hrs, 24&ndash;48 hrs and &gt;48 hrs, and
+      <b>6, 12, 18, 24, 48</b> adds 6&ndash;12 and 12&ndash;18 hrs (Hx Total
+      also counts patients admitted less than the first number of hours ago).
+      <b>PRI patients over</b> and <b>Patients not r/v over</b> count
+      patients: they set the PRI &gt;24 hrs and Not r/v &gt;1 week columns.
+      The two <b>Unreviewed meds over</b> boxes count unreviewed medicines
+      (review list items): they set the
+      Unreviewed items &gt;48 hrs and &gt;7 days columns (and the count in
+      brackets in Patient details). <b>Default columns</b> chooses the columns
+      everyone sees for the directorate; anyone can still change them on
+      their own computer with <b>Columns&hellip;</b> on the Workload table
+      page. <b>Staffing table</b> lays out the boxes shown above the table
+      when <b>Include staffing &amp; pharmacist allocation</b> is ticked: their
+      labels, how many go in each row, their order, and grey blank cells.
+      Changes take effect for everyone ${t.savedAs.dset}
+    </p>
+    <div class="btns ed-bar">
+      <button type="button" class="btn" data-ed-add="dset">
+        Add directorate
+      </button>
+      <button type="button" class="btn primary" data-ed-save="dset">
+        ${t.saveLabel.dset}
+      </button>
+      <button type="button" class="btn" data-ed-discard="dset">
+        Discard changes
+      </button>
+      ${t.folderButton("dset")}<span class="ed-msg" id="dsetMsg"></span>
+    </div>
+    <div class="ed-errs" id="dsetErrs"></div>
+    <div class="ed-scroll"><table class="ed" id="dsetEdit"></table></div>
+    <datalist id="dsetDirectorates"></datalist>
+  </section>
+
+  <!--
+    POP-UP DIALOG: A DIRECTORATE'S STAFFING TABLE
+    Opened by the "Staffing table" buttons on the Directorate settings page.
+    Sets the boxes above the workload table (labels, notes, grey blank
+    cells), how many go in each row, and their order, with a preview.
+  -->
+  <dialog id="dsetStaffDialog">
+    <form method="dialog">
+      <h3 id="staffTitle"></h3>
+      <p class="legend" id="staffFor"></p>
+      <div class="btns staff-opts">
+        <label
+          >Boxes per row:
+          <select id="staffPerRow">
+            <option>1</option>
+            <option>2</option>
+            <option>3</option>
+            <option>4</option>
+          </select></label
+        >
+        <label
+          >Start again from:
+          <select id="staffStart"></select></label
+        >
+      </div>
+      <div class="staff-scroll"><table class="ed" id="staffCells"></table></div>
+      <datalist id="staffLabels"></datalist>
+      <div class="btns">
+        <button type="button" class="btn small" id="staffAddBox">
+          + Add box
+        </button>
+        <button type="button" class="btn small" id="staffAddBlank">
+          + Add grey blank cell
+        </button>
+      </div>
+      <div class="ed-errs" id="staffErr"></div>
+      <div class="legend"><b>Preview</b></div>
+      <div id="staffPreview"></div>
+      <div class="btns">
+        <button type="button" id="staffReset" class="btn">
+          Use the defaults
+        </button>
+        <button type="button" id="staffDone" class="btn primary">Done</button>
+        <button value="cancel" class="btn">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!--
+    POP-UP DIALOG: A DIRECTORATE'S DEFAULT COLUMNS
+    Opened by the "Default columns" buttons on the Directorate settings page.
+  -->
+  <dialog id="dsetColDialog">
+    <form method="dialog">
+      <h3 id="dsetColTitle"></h3>
+      <p class="legend" id="dsetColFor"></p>
+      <div id="dsetColList"></div>
+      <div class="btns">
+        <button type="button" id="dsetColReset" class="btn">
+          Use the defaults
+        </button>
+        <button value="ok" class="btn primary">Done</button>
+        <button value="cancel" class="btn">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!--
     PAGE: WORKLOAD TABLE (MAIN PAGE) — STEP 1: LOAD REPORTS
     The drag-and-drop box and file picker buttons where staff load the
     daily Ward List and Review List reports (PDF or text files), plus the
@@ -355,6 +473,7 @@ ${t.afterButtons}
       whose consultant mnemonic isn't on the <b>Surgeon mnemonics</b>
       list), and its Total is the number of boarders; it can be changed by
       hand. The other white boxes are typed in by hand.
+      <span id="cutoffNote"></span>
     </p>
   </section>
 

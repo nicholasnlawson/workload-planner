@@ -4,7 +4,7 @@ import { runInNewContext } from "node:vm";
 import { DATA_DIR } from "./paths.js";
 import { FROZEN_ISO, HOST_USER } from "./time.js";
 
-export type ListKind = "dir" | "crit" | "cond" | "surg";
+export type ListKind = "dir" | "crit" | "cond" | "surg" | "dset";
 
 // Same keys the legacy page reads from each data file's global object
 const LISTS: { kind: ListKind; file: string; global: string; key: string }[] = [
@@ -31,6 +31,13 @@ const LISTS: { kind: ListKind; file: string; global: string; key: string }[] = [
     file: "surgeon_mnemonics.js",
     global: "SURGEON_MNEMONICS",
     key: "surgeons",
+  },
+  // New since the legacy tools (they never read it)
+  {
+    kind: "dset",
+    file: "directorate_settings.js",
+    global: "DIRECTORATE_SETTINGS",
+    key: "directorates",
   },
 ];
 

@@ -2,7 +2,7 @@
 // WARD DIRECTORY AND LIST EDITORS (THE PAGES)
 // =====================================================================
 // Powers the "Ward directory", "Critical medicines", "High-risk
-// conditions" and "Surgeon mnemonics" pages.
+// conditions", "Surgeon mnemonics" and "Directorate settings" pages.
 // - Each editor works on a temporary copy ("drafts") of the list so
 //   staff can add, edit, reorder, or delete rows freely without
 //   affecting the planner until they click "Save".
@@ -12,16 +12,30 @@
 //   problem rows in red, then the host saves the list.
 import {
   applySort,
+  builtinColumnShown,
   clean,
+  cleanStaff,
+  colGroups,
+  DEFAULT_DIRECTORATE,
+  draftCutoffs,
   draftOf,
   ED,
   esc,
+  gridLayout,
+  layoutGrid,
   LIST_KINDS,
   loadList,
+  settingsPlaceholder,
+  DEFAULT_STAFF_LAYOUT,
+  staffHTML,
+  staffKeyFor,
+  staffProblem,
   validateDraft,
   type DraftRow,
   type ListException,
   type ListKind,
+  type StaffCell,
+  type StaffGrid,
   type State,
 } from "../core";
 import type { MsgClass, PlannerHost } from "./host";
@@ -42,12 +56,14 @@ export function setupEditors(d: EditorDeps) {
     crit: [],
     cond: [],
     surg: [],
+    dset: [],
   };
   const dirty: Record<ListKind, boolean> = {
     dir: false,
     crit: false,
     cond: false,
     surg: false,
+    dset: false,
   };
   // Column sort chosen by clicking a heading on the Surgeon mnemonics
   // page ({ f, desc }); the display order only, not saved
@@ -104,7 +120,33 @@ export function setupEditors(d: EditorDeps) {
     edSetDirty(kind, false);
     $(kind + "Errs").innerHTML = "";
     edRender(kind);
+    // Directorate settings suggest the ward directory's directorates
+    if (kind === "dir") edSuggestions("dset");
   }
+
+  // Directorate settings: the Default row, and what a blank box uses
+  const dsetDefault = () => drafts.dset.find((r) => r._fixed);
+  const dsetName = (r: DraftRow) =>
+    r._fixed ? DEFAULT_DIRECTORATE : clean(r.directorate);
+  const placeholder = (kind: ListKind, f: string, r: DraftRow) =>
+    kind === "dset" ? settingsPlaceholder(f, r, dsetDefault()) : "";
+  const colsSummary = (r: DraftRow) => {
+    const c = r.columns as Record<string, boolean> | undefined;
+    if (!c) return r._fixed ? "Built-in" : "Same as Default";
+    const hidden = Object.values(c).filter((v) => !v).length;
+    return hidden ? `Chosen (${hidden} hidden)` : "Chosen (all shown)";
+  };
+  // A row's own staffing table (a new row's box starts as "")
+  const staffOf = (r: DraftRow | undefined): StaffGrid | undefined =>
+    r?.staff && typeof r.staff === "object"
+      ? (r.staff as StaffGrid)
+      : undefined;
+  const staffSummary = (r: DraftRow) => {
+    const g = staffOf(r);
+    if (!g) return r._fixed ? "Built-in" : "Same as Default";
+    const n = g.cells.filter((c) => !c.blank).length;
+    return `${n} box${n === 1 ? "" : "es"}, ${g.perRow} per row`;
+  };
 
   function edRender(kind: ListKind, bad = new Set<number>()) {
     const { fields, ordered, label, rules, sortable } = ED[kind];
@@ -115,46 +157,344 @@ export function setupEditors(d: EditorDeps) {
     const th = (f: string, l: string) =>
       sortable
         ? `<th class="c-${f} sortable" data-sort="${f}" title="Click to sort by ${l.toLowerCase()}">${l}<span class="arrow">${s && s.f === f ? (s.desc ? "&#9660;" : "&#9650;") : "&#8597;"}</span></th>`
-        : `<th class="c-${f}">${l}</th>`;
+        : `<th class="c-${f}"${ED[kind].tips?.[f] ? ` title="${esc(ED[kind].tips?.[f])}"` : ""}>${l}</th>`;
+    const cell = (r: DraftRow, [f, l, wrap]: (typeof fields)[number]) => {
+      if (r._fixed && f === "directorate")
+        return `<td class="fixed" title="Used for directorates without their own row, and for All loaded wards">Default</td>`;
+      if (wrap === "cols")
+        return `<td class="cols"><button type="button" class="link" data-act="cols" title="Choose the columns shown by default">${colsSummary(r)}</button></td>`;
+      if (wrap === "staff")
+        return `<td class="cols"><button type="button" class="link" data-act="staff" title="Lay out the staffing table">${staffSummary(r)}</button></td>`;
+      if (wrap === "check")
+        return `<td class="chk"><input type="checkbox" data-f="${f}"${r[f] === true ? " checked" : ""} aria-label="${l}"></td>`;
+      if (wrap) return `<td>${growBox(`data-f="${f}"`, r[f], l)}</td>`;
+      const ph = placeholder(kind, f, r);
+      return `<td><input data-f="${f}" value="${esc(r[f])}" aria-label="${l}"${lists[f] ? ` list="${lists[f]}"` : ""}${ph ? ` placeholder="${esc(ph)}"` : ""}></td>`;
+    };
     $(kind + "Edit").innerHTML =
       `<thead><tr><th></th>${fields.map(([f, l]) => th(f, l)).join("")}${rules ? '<th class="c-exc">Exceptions (not flagged when&hellip;)</th>' : ""}<th></th></tr></thead><tbody>` +
       rows
         .map(
           (r, i) =>
             `<tr data-i="${i}" class="${bad.has(i) ? "bad" : r._new ? "new" : ""}"><td class="n">${i + 1}</td>${fields
-              .map(([f, l, wrap]) =>
-                wrap === "check"
-                  ? `<td class="chk"><input type="checkbox" data-f="${f}"${r[f] === true ? " checked" : ""} aria-label="${l}"></td>`
-                  : wrap
-                    ? `<td>${growBox(`data-f="${f}"`, r[f], l)}</td>`
-                    : `<td><input data-f="${f}" value="${esc(r[f])}" aria-label="${l}"${lists[f] ? ` list="${lists[f]}"` : ""}></td>`,
-              )
+              .map((f) => cell(r, f))
               .join(
                 "",
               )}${rules ? exceptionCell(r, rules) : ""}<td class="act">${
               ordered
                 ? `<button type="button" class="icon" data-act="up" title="Move up"${i ? "" : " disabled"}>&uarr;</button><button type="button" class="icon" data-act="down" title="Move down"${i < last ? "" : " disabled"}>&darr;</button>`
                 : ""
-            }<button type="button" class="icon del" data-act="del" title="Delete this ${label}">&times;</button></td></tr>`,
+            }${r._fixed ? "" : `<button type="button" class="icon del" data-act="del" title="Delete this ${label}">&times;</button>`}</td></tr>`,
         )
         .join("") +
       "</tbody>";
     edSuggestions(kind);
-    if (kind !== "dir") listFilter(kind);
+    if (ED[kind].search) listFilter(kind);
   }
 
+  // Directorate settings: blank boxes show the Default row's values,
+  // which change as it is edited
+  const dsetPlaceholders = () =>
+    $("dsetEdit")
+      .querySelectorAll<HTMLInputElement>("tbody tr[data-i] input[data-f]")
+      .forEach((el) => {
+        const r = drafts.dset[Number(el.closest<HTMLElement>("tr")?.dataset.i)];
+        el.placeholder = placeholder("dset", el.dataset.f as string, r);
+      });
+
   // Box suggestions (e.g. directorate, Part of, surgeon specialty): the
-  // values already in use
+  // values already in use (for directorate settings, the ward directory's
+  // directorates too)
   const edSuggestions = (kind: ListKind) =>
     Object.entries(ED[kind].lists || {}).forEach(
       ([f, id]) =>
         ($(id).innerHTML = [
-          ...new Set(drafts[kind].map((r) => clean(r[f])).filter(Boolean)),
+          ...new Set(
+            [
+              ...drafts[kind].map((r) => (r._fixed ? "" : clean(r[f]))),
+              ...(kind === "dset"
+                ? [
+                    ...state.directory.map((d) => d.directorate),
+                    ...drafts.dir.map((r) => clean(r.directorate)),
+                  ]
+                : []),
+            ].filter(Boolean),
+          ),
         ]
           .sort()
           .map((v) => `<option value="${esc(v)}">`)
           .join("")),
     );
+
+  // --- A directorate's default columns (the "Default columns" pop-up) ---
+  // Ticks start from the row's own choice, then the Default row's, then
+  // the built-in columns. Done keeps every tick in the row; "Use the
+  // defaults" removes the row's choice.
+  function chooseColumns(i: number) {
+    const r = drafts.dset[i];
+    const def = dsetDefault();
+    const name = dsetName(r);
+    const own = (r.columns || {}) as Record<string, boolean>;
+    const inherited = (r._fixed ? {} : def?.columns || {}) as Record<
+      string,
+      boolean
+    >;
+    const label = r._fixed ? "the Default row" : name || "this directorate";
+    $("dsetColTitle").textContent =
+      `Default columns: ${r._fixed ? "Default" : name || "new directorate"}`;
+    $("dsetColFor").textContent =
+      `The columns everyone sees for ${label} unless they choose otherwise with "Columns..." on their own computer. ` +
+      (r._fixed
+        ? '"Use the defaults" goes back to the built-in columns.'
+        : '"Use the defaults" uses the Default row\'s columns.') +
+      " Not saved until you click Save.";
+    $("dsetColList").innerHTML = colGroups(
+      draftCutoffs(r, r._fixed ? undefined : def),
+    )
+      .map(
+        ([g, items]) =>
+          `<fieldset><legend>${g}</legend>${items
+            .map(
+              ([k, lab]) =>
+                `<label><input type="checkbox" data-col="${k}"${(own[k] ?? inherited[k] ?? builtinColumnShown(state, k, name)) ? " checked" : ""}> ${lab}</label>`,
+            )
+            .join("")}</fieldset>`,
+      )
+      .join("");
+    const d = $<HTMLDialogElement>("dsetColDialog");
+    d.returnValue = "";
+    d.addEventListener(
+      "close",
+      () => {
+        if (d.returnValue === "ok")
+          r.columns = Object.fromEntries(
+            [
+              ...$("dsetColList").querySelectorAll<HTMLInputElement>(
+                "input[data-col]",
+              ),
+            ].map((el) => [el.dataset.col as string, el.checked]),
+          );
+        else if (d.returnValue === "reset") delete r.columns;
+        else return;
+        edSetDirty("dset", true);
+        edRender("dset");
+        $("dsetEdit")
+          .querySelector<HTMLElement>(`tr[data-i="${i}"] [data-act="cols"]`)
+          ?.focus();
+      },
+      { once: true },
+    );
+    d.showModal();
+  }
+  $("dsetColReset").addEventListener("click", () =>
+    $<HTMLDialogElement>("dsetColDialog").close("reset"),
+  );
+
+  // --- A directorate's staffing table (the "Staffing table" pop-up) ---
+  // Works on a copy of the table the row uses now (its own, the Default
+  // row's, or the built-in one). Done checks it and keeps it in the row;
+  // "Use the defaults" removes the row's own table.
+  // orig: a box's label when the pop-up opened. A box keeps its key (where
+  // its typed text is kept) unless its label is changed; a new or renamed
+  // box gets the key of a box elsewhere with the same label, or a new one.
+  type WorkCell = StaffCell & { orig?: string };
+  const staffDialog = $<HTMLDialogElement>("dsetStaffDialog");
+  let staffRow = -1;
+  let staffWork: { perRow: number; cells: WorkCell[] } = {
+    perRow: 1,
+    cells: [],
+  };
+  const builtinGrid = () => layoutGrid(DEFAULT_STAFF_LAYOUT);
+  const workCopy = (g: StaffGrid) => ({
+    perRow: g.perRow,
+    cells: g.cells.map((c) => ({ ...c, orig: c.label })),
+  });
+  // Label (lower case) -> key, for the built-in tables and every row's
+  function knownKeys(): Map<string, { key: string; label: string }> {
+    const m = new Map<string, { key: string; label: string }>();
+    const add = (g?: StaffGrid) =>
+      g?.cells.forEach((c) => {
+        const label = clean(c.label);
+        if (!c.blank && c.key && label && !m.has(label.toLowerCase()))
+          m.set(label.toLowerCase(), { key: c.key, label });
+      });
+    add(builtinGrid());
+    drafts.dset.forEach((r) => add(staffOf(r)));
+    return m;
+  }
+  const withKeys = (known = knownKeys()): StaffGrid => ({
+    perRow: staffWork.perRow,
+    cells: staffWork.cells.map((c) => {
+      if (c.blank) return { blank: true };
+      const label = clean(c.label);
+      const key =
+        c.key && label === clean(c.orig)
+          ? c.key
+          : (known.get(label.toLowerCase())?.key ?? staffKeyFor(label));
+      return { key, label, note: c.note };
+    }),
+  });
+  function renderStaffPreview() {
+    const g = withKeys();
+    $("staffPreview").innerHTML = staffHTML(
+      gridLayout({
+        perRow: g.perRow,
+        cells: g.cells.map((c) =>
+          c.blank ? c : { ...c, label: c.label || "(no label)" },
+        ),
+      }),
+      state.staff,
+      true,
+    );
+  }
+  function renderStaff() {
+    const { perRow, cells } = staffWork;
+    $<HTMLSelectElement>("staffPerRow").value = String(perRow);
+    const last = cells.length - 1;
+    $("staffCells").innerHTML =
+      "<thead><tr><th>Position</th><th>Label</th><th>Second line (in italics, optional)</th><th></th></tr></thead><tbody>" +
+      cells
+        .map((c, j) => {
+          const pos = `Row ${Math.floor(j / perRow) + 1}${perRow > 1 ? `, pair ${(j % perRow) + 1}` : ""}`;
+          const body = c.blank
+            ? '<td class="blank" colspan="2">Grey blank cell</td>'
+            : `<td><input data-sf="label" value="${esc(c.label)}" list="staffLabels" aria-label="Label" placeholder="e.g. Co-ordinator"></td><td><input data-sf="note" value="${esc(c.note)}" aria-label="Second line"></td>`;
+          return `<tr data-c="${j}"><td class="pos">${pos}</td>${body}<td class="act"><button type="button" class="icon" data-sact="up" title="Move up"${j ? "" : " disabled"}>&uarr;</button><button type="button" class="icon" data-sact="down" title="Move down"${j < last ? "" : " disabled"}>&darr;</button><button type="button" class="icon del" data-sact="del" title="Remove">&times;</button></td></tr>`;
+        })
+        .join("") +
+      "</tbody>";
+    $("staffLabels").innerHTML = [...knownKeys().values()]
+      .map((v) => `<option value="${esc(v.label)}">`)
+      .join("");
+    renderStaffPreview();
+  }
+  function chooseStaff(i: number) {
+    const r = drafts.dset[i];
+    const def = dsetDefault();
+    const name = dsetName(r);
+    staffRow = i;
+    staffWork = workCopy(
+      staffOf(r) ?? (r._fixed ? undefined : staffOf(def)) ?? builtinGrid(),
+    );
+    // "Start again from": the built-in table, or any other row's table
+    const cols = (g: StaffGrid) =>
+      `${["two", "four", "six", "eight"][g.perRow - 1]} columns`;
+    $("staffStart").innerHTML =
+      '<option value="">&hellip;</option><option value="builtin">Two columns (built-in)</option>' +
+      drafts.dset
+        .map((d, j) => {
+          const g = staffOf(d);
+          return g && j !== i
+            ? `<option value="${j}">${esc(d._fixed ? "Default" : dsetName(d) || "New directorate")} (${cols(g)})</option>`
+            : "";
+        })
+        .join("");
+    const label = r._fixed ? "the Default row" : name || "this directorate";
+    $("staffTitle").textContent =
+      `Staffing table: ${r._fixed ? "Default" : name || "new directorate"}`;
+    $("staffFor").textContent =
+      `The boxes shown above the workload table for ${label} when "Include staffing & pharmacist allocation" is ticked. ` +
+      "Cells are placed row by row, with the chosen number of label and box pairs in each row; a grey blank cell takes the place of a pair. " +
+      "Boxes with the same label share what is typed in them, across directorates. " +
+      (r._fixed
+        ? '"Use the defaults" goes back to the built-in two-column table.'
+        : '"Use the defaults" uses the Default row\'s table.') +
+      " Not saved until you click Save.";
+    $("staffErr").innerHTML = "";
+    renderStaff();
+    staffDialog.showModal();
+  }
+  const finishStaff = (staff: StaffGrid | null) => {
+    const r = drafts.dset[staffRow];
+    if (staff) r.staff = staff;
+    else delete r.staff;
+    staffDialog.close();
+    edSetDirty("dset", true);
+    edRender("dset");
+    $("dsetEdit")
+      .querySelector<HTMLElement>(`tr[data-i="${staffRow}"] [data-act="staff"]`)
+      ?.focus();
+  };
+  $("staffCells").addEventListener("input", (e) => {
+    const t = e.target as HTMLInputElement;
+    const j = Number(t.closest<HTMLElement>("tr[data-c]")?.dataset.c);
+    const f = t.dataset.sf as "label" | "note" | undefined;
+    if (!f || isNaN(j)) return;
+    staffWork.cells[j][f] = t.value;
+    renderStaffPreview();
+  });
+  $("staffCells").addEventListener("click", (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>(
+      "button[data-sact]",
+    );
+    if (!b) return;
+    const cells = staffWork.cells;
+    const j = Number(b.closest<HTMLElement>("tr[data-c]")?.dataset.c);
+    const act = b.dataset.sact;
+    if (act === "del") cells.splice(j, 1);
+    else {
+      const k = act === "up" ? j - 1 : j + 1;
+      [cells[j], cells[k]] = [cells[k], cells[j]];
+    }
+    renderStaff();
+    const k =
+      act === "del"
+        ? Math.min(j, cells.length - 1)
+        : act === "up"
+          ? j - 1
+          : j + 1;
+    $("staffCells")
+      .querySelector<HTMLElement>(
+        `tr[data-c="${k}"] button[data-sact="${act}"]:not(:disabled)`,
+      )
+      ?.focus();
+  });
+  $("staffPerRow").addEventListener("change", (e) => {
+    staffWork.perRow = Number((e.target as HTMLSelectElement).value);
+    renderStaff();
+  });
+  $("staffStart").addEventListener("change", (e) => {
+    const t = e.target as HTMLSelectElement;
+    const g =
+      t.value === "builtin"
+        ? builtinGrid()
+        : t.value && staffOf(drafts.dset[Number(t.value)]);
+    if (g) staffWork = workCopy(g);
+    t.value = "";
+    renderStaff();
+  });
+  for (const [id, cell] of [
+    ["staffAddBox", { label: "" }],
+    ["staffAddBlank", { blank: true }],
+  ] as [string, WorkCell][])
+    $(id).addEventListener("click", () => {
+      staffWork.cells.push({ ...cell });
+      renderStaff();
+      const tr = $("staffCells").querySelector<HTMLElement>(
+        `tr[data-c="${staffWork.cells.length - 1}"]`,
+      );
+      tr?.scrollIntoView({ block: "nearest" });
+      (tr?.querySelector("input") as HTMLElement | null)?.focus();
+    });
+  $("staffReset").addEventListener("click", () => finishStaff(null));
+  $("staffDone").addEventListener("click", () => {
+    const g = withKeys();
+    const labels = new Map<string, number>();
+    let problem = staffProblem(g);
+    g.cells.forEach((c, j) => {
+      if (c.blank || !c.key) return;
+      const prev = labels.get(c.key);
+      if (prev !== undefined)
+        problem = `boxes ${prev + 1} and ${j + 1} have the same label; give each box its own label`;
+      labels.set(c.key, j);
+    });
+    if (problem) {
+      $("staffErr").innerHTML =
+        `<ul class="err"><li>Not done: ${esc(problem)}.</li></ul>`;
+      return;
+    }
+    finishStaff(cleanStaff(g));
+  });
 
   // Critical medicines / high-risk conditions / surgeon mnemonics
   // search: hide rows whose text (name, aliases, exception values,
@@ -236,6 +576,7 @@ export function setupEditors(d: EditorDeps) {
       }
       const parent = t.parentNode as HTMLElement;
       if (parent.classList.contains("grow")) parent.dataset.val = t.value;
+      if (kind === "dset" && r._fixed) dsetPlaceholders();
       if (!dirty[kind]) edSetDirty(kind, true);
     });
     // The wrapping boxes hold one line of text: Enter doesn't add a new line
@@ -265,6 +606,8 @@ export function setupEditors(d: EditorDeps) {
       const i = Number((b.closest("tr") as HTMLElement).dataset.i);
       const rows = drafts[kind];
       const r = rows[i];
+      if (b.dataset.act === "cols") return chooseColumns(i);
+      if (b.dataset.act === "staff") return chooseStaff(i);
       if (b.dataset.act === "xadd" || b.dataset.act === "xdel") {
         if (b.dataset.act === "xadd")
           (r.exceptions ||= []).push({
@@ -283,7 +626,8 @@ export function setupEditors(d: EditorDeps) {
         return;
       }
       if (b.dataset.act === "del") {
-        const name = kind === "dir" ? r.ward : r.name;
+        const name =
+          kind === "dir" ? r.ward : kind === "dset" ? r.directorate : r.name;
         if (
           clean(name) &&
           !(await d.askConfirm(
@@ -311,14 +655,16 @@ export function setupEditors(d: EditorDeps) {
         ED[kind].fields.map(([f]) => [f, ""]),
       );
       row._new = true;
-      // New wards go at the end (order matters); new medicines and
-      // conditions at the top (the list is sorted when saved)
-      if (kind === "dir") drafts.dir.push(row);
+      // New wards go at the end (order matters), as do new directorates
+      // (after the Default row); new medicines and conditions at the top
+      // (the list is sorted when saved)
+      const atEnd = kind === "dir" || kind === "dset";
+      if (atEnd) drafts[kind].push(row);
       else drafts[kind].unshift(row);
       edSetDirty(kind, true);
       edRender(kind);
       const tr = $(kind + "Edit").querySelector(
-        `tr[data-i="${kind === "dir" ? drafts.dir.length - 1 : 0}"]`,
+        `tr[data-i="${atEnd ? drafts[kind].length - 1 : 0}"]`,
       ) as HTMLElement;
       tr.scrollIntoView({ block: "nearest" });
       (tr.querySelector("input, textarea") as HTMLElement).focus();

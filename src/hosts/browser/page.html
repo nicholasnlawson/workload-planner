@@ -14,7 +14,8 @@
   - Workload Planner.html (this file)
   - lib folder: PDF.js, the PDF reader (do not delete or move)
   - ward_directory.js, critical_meds.js, high_risk_conditions.js,
-    surgeon_mnemonics.js: the four lists, edited on the planner's pages
+    surgeon_mnemonics.js, directorate_settings.js: the lists, edited on
+    the planner's pages
   - ward_codes.docx: rewritten whenever the ward directory is saved
   ============================================================================
 -->
@@ -34,7 +35,7 @@
   <body>
     <div id="app"></div>
     <!--
-      The four lists and the PDF reader, from the same folder as this page.
+      The lists and the PDF reader, from the same folder as this page.
       If a list file is missing, its name is recorded in window.DATA_MISSING
       so a helpful error message can be shown.
     -->
@@ -56,6 +57,10 @@
     <script
       src="surgeon_mnemonics.js"
       onerror="DATA_MISSING.push('surgeon_mnemonics.js')"
+    ></script>
+    <script
+      src="directorate_settings.js"
+      onerror="DATA_MISSING.push('directorate_settings.js')"
     ></script>
     <script src="lib/pdf.min.js"></script>
     <script src="lib/pdf.worker.min.js"></script>

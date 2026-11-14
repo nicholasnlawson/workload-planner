@@ -9,6 +9,7 @@ export * from "./pages";
 export * from "./wardList";
 export * from "./reviewList";
 export * from "./lists";
+export * from "./settings";
 export * from "./reports";
 export * from "./wards";
 export * from "./table";

@@ -23,7 +23,8 @@ src/
     wardList.ts      reading Ward List reports (incl. ward list with history)
     reviewList.ts    reading Review List reports (unreviewed prescriptions)
     pages.ts         PDF/text page handling (PDF.js rows <-> fixed-width text)
-    lists.ts         the four lists; critical medicine and high-risk condition matching
+    lists.ts         the lists; critical medicine and high-risk condition matching
+    settings.ts      directorate settings: default columns and time cut-offs
     reports.ts       loading reports, newest-report rules, re-reading stored reports
     wards.ts         workload statistics, combined wards, directorates, boarders
     table.ts         the workload table (screen, email, text, CSV)
@@ -35,7 +36,7 @@ src/
   hosts/browser/   browser version: loads the .js lists, saves into the folder
   hosts/pcf/       Power App: SharePoint round trip, built-in lists
   styles/planner.css
-data/              the four lists (the browser version's files; the Power App's built-in copies)
+data/              the lists and directorate settings (the browser version's files; the Power App's built-in copies)
 lib/               PDF.js 3.11.174 (pinned by checksum)
 pcf/               the PCF project and the solution that packages it
 scripts/           build, network check, legacy capture and parity scripts
@@ -65,7 +66,10 @@ printing pass/fail only. Use it before releasing a change to report reading.
 
 - Browser: `npm run build:browser`, then copy **only** `dist/browser/Workload Planner.html`
   (and `lib/` if it changed) into the shared folder. Don't copy the list files
-  over the live ones: they hold everyone's saved edits.
+  over the live ones: they hold everyone's saved edits. The exception is a
+  list file the shared folder doesn't have yet: copy `directorate_settings.js`
+  in once (without it the built-in columns and cut-offs are used and the
+  status box's Logs say the file is missing).
 - Power App: bump `version` in `pcf/WorkloadPlannerPCF/WorkloadPlanner/ControlManifest.Input.xml`
   and `<Version>` in `pcf/WorkloadPlannerSolution/src/Other/Solution.xml`, then
   follow `docs/SETUP.md` step 1.
@@ -111,3 +115,22 @@ The refactor keeps behaviour identical except:
    (e.g. STDH, All loaded wards), not just for Surgery. The parity tests pin
    the old column default (`LEGACY_COLUMNS` in `tests/support/runner.ts`) and
    accept the new directory column (`tests/support/accepted.ts`).
+7. Both versions: a **Directorate settings** page (`directorate_settings.js` /
+   WorkloadConfig `dset`) sets each directorate's default columns, time
+   cut-offs (Hx time bands, PRI, Not r/v, Unreviewed items ages) and staffing
+   table layout (`staff`: boxes per row and an ordered list of labelled boxes
+   and grey blank cells; a box's `key` is where its typed text is kept), with
+   a Default row (`"*"`) that also covers All loaded wards and Not in directory.
+   Without a staffing table the single built-in (two-column) table is used.
+   Surgery's four-column table is no longer built in: it ships as the
+   Surgery row of `data/directorate_settings.js`, so without that file (or
+   with a saved `dset` that has no Surgery table) Surgery shows the
+   two-column table.
+   The shipped settings are the built-in values, so the table is unchanged
+   until they are edited. "Columns..." choices are now kept per directorate
+   (`"dir:<directorate>"` in local storage); older per-layout choices still
+   apply where the directorate settings don't set a column, and "Reset to
+   defaults" clears them. The status box gains a Directorate settings line,
+   and the table's key a note when the cut-offs differ from the built-in
+   ones. `tests/support/accepted.ts` accepts the new page, tab, status line
+   and note.

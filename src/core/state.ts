@@ -1,4 +1,4 @@
-import { STAFF_LAYOUTS } from "./constants";
+import { DEFAULT_STAFF_LAYOUT } from "./constants";
 import type { State } from "./types";
 
 // Central store of everything currently loaded or typed into the page:
@@ -19,6 +19,8 @@ export function createState(): State {
     surgeons: [],
     surgMnemonics: new Set(),
     surgFile: null,
+    dirSettings: [],
+    dsetFile: null,
     hxWards: new Map(),
     files: [],
     warnings: [],
@@ -26,10 +28,7 @@ export function createState(): State {
     noRecords: 0,
     hxNoRecords: 0,
     staff: Object.fromEntries(
-      Object.values(STAFF_LAYOUTS)
-        .flatMap((l) => l.fields)
-        .filter((f) => f[0])
-        .map((f) => [f[0], "n/a"]),
+      DEFAULT_STAFF_LAYOUT.fields.filter((f) => f[0]).map((f) => [f[0], "n/a"]),
     ),
   };
 }

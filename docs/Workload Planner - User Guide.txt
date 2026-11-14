@@ -41,8 +41,9 @@ CONTENTS
 ------------------------------------------------------------------------------
 
 Both versions read the same reports, produce the same table and have the same
-Ward directory, Critical medicines, High-risk conditions and Surgeon
-mnemonics pages. The difference is where the reports and lists are stored:
+Ward directory, Critical medicines, High-risk conditions, Surgeon mnemonics
+and Directorate settings pages. The difference is where the reports and
+lists are stored:
 
   BROWSER VERSION ("Workload Planner.html" in the shared folder)
 
@@ -50,7 +51,7 @@ mnemonics pages. The difference is where the reports and lists are stored:
     - Reports are read on your own PC only. Nobody else sees them and
       nothing leaves your computer.
     - "Clear reports" clears your screen only.
-    - The four lists are saved as .js files in the shared folder, so a save
+    - The lists are saved as .js files in the shared folder, so a save
       applies for everyone the next time they open the page.
 
   POWER APP VERSION (in Teams / Power Apps)
@@ -65,7 +66,7 @@ mnemonics pages. The difference is where the reports and lists are stored:
       for the whole team straight away.
     - "Refresh" picks up reports and list changes uploaded by colleagues.
       The app also refreshes itself every 5 minutes.
-    - The four lists are saved inside the app and apply to everyone
+    - The lists are saved inside the app and apply to everyone
       straight away. Until a list is first saved, a built-in copy is used.
 
 Use the Power App version when the team shares the day's reports; use the
@@ -93,6 +94,8 @@ move them:
                              medical history.
   surgeon_mnemonics.js       Surgeons and their ward list mnemonics, used to
                              find medical boarders on Surgery wards.
+  directorate_settings.js    Each directorate's default columns and time
+                             cut-offs (Hx time bands etc.).
   ward_codes.docx            Word list of ward codes. Rewritten automatically
                              when the ward directory is saved - don't edit it.
 
@@ -305,8 +308,11 @@ upload. Reports uploaded more than 12 hours ago are no longer shown.
        - Press Enter in a box to jump down to the same box on the next
          ward.
 
-  3. "Columns..." lets you choose which columns are shown (and copied).
-     Choices are remembered on that computer.
+  3. Each directorate starts with the columns set for it on the
+     Directorate settings page (the same for everyone). "Columns..." lets
+     you change which columns are shown (and copied) for the selected
+     directorate on your own computer; "Reset to defaults" goes back to the
+     directorate's settings.
 
   Anything you type is NOT saved (and in the app it is NOT shared). Copy
   the table into your email before closing or refreshing the page.
@@ -333,6 +339,10 @@ What the columns mean:
   Total / >48 hrs /      prescribed more than 48 hrs / 7 days ago.
   >7 days                "-" means no unreviewed list was loaded for that
                          ward.
+
+The times above are the built-in cut-offs. A directorate can have its own
+(see Directorate settings in section 12); the column headings always show
+the cut-offs in use, and a note under the table's key lists them.
 
 
 ------------------------------------------------------------------------------
@@ -436,6 +446,42 @@ Use the buttons in the blue bar at the top:
     list's Consultant column (e.g. JATJ). Must match the ward list
     exactly (capitals don't matter). Used to find medical boarders on
     Surgery wards.
+
+  Directorate settings
+    For each directorate: the columns everyone sees by default, the
+    time cut-offs its columns use, and the layout of its staffing table. The "Default" row covers every
+    directorate without its own row, any box left blank in a row, and
+    "All loaded wards" / "Not in directory"; a blank box shows in grey the
+    value it will use.
+      - Hx time bands: the hours since admission where each Hx column
+        starts, separated by commas. "18, 24, 48" gives 18-24, 24-48 and
+        >48 hrs; "6, 12, 18, 24, 48" adds 6-12 and 12-18 hrs (up to 8).
+      - PRI patients over (hrs), Patients not r/v over (days): these count
+        PATIENTS - the PRI >24 hrs and Not r/v >1 week columns (Not r/v
+        also sets which patients are shown in red in Patient details).
+      - Unreviewed meds over (hrs) / (days): these count UNREVIEWED
+        MEDICINES (review list items, by how long ago they were
+        prescribed) - the Unreviewed items >48 hrs and >7 days columns (the
+        hours also set the count in brackets in Patient details).
+      - Hover over a heading to see exactly what it counts.
+      - Staffing table: the boxes shown above the workload table when
+        "Include staffing & pharmacist allocation" is ticked. Choose how
+        many label-and-box pairs go in each row (1-4), then list the
+        cells in order - they fill each row from left to right. Each box
+        has a label and an optional second line in italics; "+ Add grey
+        blank cell" adds a grey cell the size of one pair. Use the arrows
+        to move cells and x to remove them, and check the Preview.
+        "Start again from" loads the built-in two-column table (one
+        label and box per row) or a copy of another row's table, e.g.
+        "Surgery (four columns)". Boxes with the same label share what
+        is typed in them across directorates. "Use the defaults" goes
+        back to the Default row's table (for the Default row, the
+        built-in two-column table). Surgery's four-column table is set
+        on its own Surgery row, which comes with the planner.
+      - Default columns: tick the columns to show. "Use the defaults" goes
+        back to the Default row's columns (or, for the Default row, the
+        built-in ones).
+    Use whole numbers. Directorate names must match the Ward directory.
 
 A dot next to a page button means there are unsaved changes on that page.
 "Discard changes" goes back to the saved list.

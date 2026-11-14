@@ -2,8 +2,8 @@
 // the report parsers produce it, the editors change the lists, and the table
 // and patient details builders read it.
 
-// The four editable lists, by their short name
-export type ListKind = "dir" | "crit" | "cond" | "surg";
+// The editable lists, by their short name (dset: directorate settings)
+export type ListKind = "dir" | "crit" | "cond" | "surg" | "dset";
 
 // A pharmacy status line printed under a patient on a Ward List
 export interface PatientStatus {
@@ -92,6 +92,49 @@ export interface Surgeon {
   mnemonic: string;
 }
 
+// Time cut-offs used by the workload table's columns
+export interface Cutoffs {
+  // Hx time bands: hours since admission where each band starts, in
+  // order (e.g. [18, 24, 48] gives 18-24 hrs, 24-48 hrs and >48 hrs)
+  hxBands: number[];
+  // PRI last updated more than this many hours before the report
+  priHrs: number;
+  // Status last reviewed more than this many days before the report
+  notRvDays: number;
+  // Unreviewed items prescribed more than this many hours / days before
+  // the review list was run
+  unrevHrs: number;
+  unrevDays: number;
+}
+
+// A directorate's saved settings (directorate "*" is the default used
+// for every directorate without its own entry, and for All loaded wards).
+// Cut-offs not given come from the default entry, then the built-in ones;
+// columns not given come from the default entry, then the built-in ones.
+export interface DirSettings extends Partial<Cutoffs> {
+  directorate: string;
+  columns?: Record<string, boolean>;
+  staff?: StaffGrid;
+}
+
+// One cell of the staffing table: a labelled box (key: where its typed
+// text is kept, shared by every directorate's box with the same key), or
+// a grey blank cell
+export interface StaffCell {
+  key?: string;
+  label?: string;
+  // Second line under the label, in italics
+  note?: string;
+  blank?: boolean;
+}
+// The staffing table shown above the workload table ("Include staffing &
+// pharmacist allocation"): its cells, filled in row by row, perRow
+// label/box pairs to a row
+export interface StaffGrid {
+  perRow: number;
+  cells: StaffCell[];
+}
+
 export interface ListException {
   rule: string;
   value: string;
@@ -163,6 +206,9 @@ export interface State {
   surgeons: Surgeon[];
   surgMnemonics: Set<string>;
   surgFile: string | null;
+  dirSettings: DirSettings[];
+  dsetFile: string | null;
+  dsetProblems?: string[];
   hxWards: Map<string, Ward>;
   files: LoadedFile[];
   warnings: string[];
@@ -186,7 +232,10 @@ export interface Row {
 }
 export type Page = Row[];
 
-// Column visibility choices ("Columns..." button), per staffing layout
+// Column visibility choices ("Columns..." button) made on this computer:
+// "dir:" + a directorate drop-down value for that directorate, or a
+// staffing layout name ("surgery" / "general") for choices saved before
+// directorate settings existed
 export type ColumnPrefs = Partial<Record<string, Record<string, boolean>>>;
 
 // How the workload table is being viewed

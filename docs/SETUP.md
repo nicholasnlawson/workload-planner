@@ -8,7 +8,7 @@ The page looks and works the same as the HTML version, with these differences:
 
 | HTML version | Power App version |
 | --- | --- |
-| Lists saved as `ward_directory.js`, `critical_meds.js`, `high_risk_conditions.js`, `surgeon_mnemonics.js` in the shared folder | Lists saved in the **WorkloadConfig** SharePoint list. Until a list is first saved from the app, the built-in copy (taken from the .js files) is used |
+| Lists saved as `ward_directory.js`, `critical_meds.js`, `high_risk_conditions.js`, `surgeon_mnemonics.js`, `directorate_settings.js` in the shared folder | Lists saved in the **WorkloadConfig** SharePoint list. Until a list is first saved from the app, the built-in copy (taken from the .js files) is used |
 | Reports loaded only on your own PC | Uploaded reports are saved in the **WorkloadReports** SharePoint list so **everyone who opens the app sees them**. They are **permanently deleted 12 hours after upload** (not sent to the recycle bin) |
 | **Clear reports** clears your screen only | **Clear reports (for everyone)** permanently deletes the shared reports straight away |
 | `ward_codes.docx` rewritten on save | Not written – use **Copy ward codes for reports** |
@@ -116,7 +116,7 @@ results** to **No**. Otherwise SharePoint search indexes the report text.
 
 | Column | Type | Holds |
 | --- | --- | --- |
-| Title (existing) | Single line of text | `dir`, `crit`, `cond` or `surg` |
+| Title (existing) | Single line of text | `dir`, `crit`, `cond`, `surg` or `dset` (directorate settings) |
 | Seq | Number (0 decimal places) | Chunk number, from 0 |
 | Parts | Number (0 decimal places) | Number of chunks |
 | Chunk | Multiple lines of text (plain) | Up to 30,000 characters of the list (JSON) |
@@ -184,7 +184,7 @@ recycle bin once, including the **Second-stage recycle bin** (site recycle bin
 → link at the bottom of the page), to remove reports deleted before this change.
 
 The lists in **WorkloadConfig** (ward directory, medicines, conditions,
-mnemonics) contain no patient data. They are still replaced with `RemoveIf`,
+mnemonics, directorate settings) contain no patient data. They are still replaced with `RemoveIf`,
 so old versions go to the recycle bin and can be restored.
 
 ## 5. Build the canvas app
@@ -365,7 +365,9 @@ agree them with the admin first.
 ## Updating the lists or the code
 
 - Lists: edit them on the app's Ward directory / Critical medicines / High-risk
-  conditions / Surgeon mnemonics pages and click **Save** – the change applies to
+  conditions / Surgeon mnemonics / Directorate settings pages and click **Save**
+  (directorate settings are saved like the other lists, with Title `dset`; the
+  formulas above need no change) – the change applies to
   everyone straight away (others see it on their next refresh).
 - Code: change the shared code in `src/` (see README.md; it changes the browser
   version too), bump the versions (step 1), rebuild, re-import the

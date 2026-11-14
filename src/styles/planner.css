@@ -376,33 +376,91 @@
 .wp-root #copyMsg {
   font-size: 13px;
 }
-.wp-root #colDialog {
+.wp-root #dsetStaffDialog {
+  border: none;
+  border-radius: 6px;
+  padding: 20px;
+  width: min(820px, 94vw);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+}
+.wp-root #dsetStaffDialog::backdrop {
+  background: rgba(0, 0, 0, 0.35);
+}
+.wp-root #dsetStaffDialog h3 {
+  margin: 0 0 4px;
+}
+.wp-root #dsetStaffDialog .staff-opts {
+  gap: 16px;
+}
+.wp-root #dsetStaffDialog .staff-scroll {
+  max-height: 40vh;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+.wp-root #staffCells td.pos {
+  color: #4c6272;
+  white-space: nowrap;
+  padding-top: 6px;
+}
+.wp-root #staffCells td.blank {
+  background: #808080;
+  color: #fff;
+  padding-top: 6px;
+}
+.wp-root #staffPreview {
+  overflow: auto;
+  margin: 4px 0 12px;
+}
+.wp-root #colDialog,
+.wp-root #dsetColDialog {
   border: none;
   border-radius: 6px;
   padding: 20px;
   width: min(560px, 92vw);
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
 }
-.wp-root #colDialog::backdrop {
+.wp-root #colDialog::backdrop,
+.wp-root #dsetColDialog::backdrop {
   background: rgba(0, 0, 0, 0.35);
 }
-.wp-root #colDialog h3 {
+.wp-root #colDialog h3,
+.wp-root #dsetColDialog h3 {
   margin: 0 0 4px;
 }
-.wp-root #colList fieldset {
+.wp-root #colList fieldset,
+.wp-root #dsetColList fieldset {
   border: 1px solid var(--border);
   border-radius: 4px;
   margin: 0 0 10px;
   padding: 6px 10px;
 }
-.wp-root #colList legend {
+.wp-root #colList legend,
+.wp-root #dsetColList legend {
   font-weight: bold;
   font-size: 13px;
 }
-.wp-root #colList label {
+.wp-root #colList label,
+.wp-root #dsetColList label {
   display: inline-block;
   margin: 3px 16px 3px 0;
   white-space: nowrap;
+}
+/* Directorate settings: the default row's name, and the columns button */
+.wp-root table.ed td.fixed {
+  padding-top: 6px;
+  font-weight: bold;
+  white-space: nowrap;
+}
+.wp-root table.ed td.cols {
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.wp-root table.ed th.c-priHrs,
+.wp-root table.ed th.c-notRvDays,
+.wp-root table.ed th.c-unrevHrs,
+.wp-root table.ed th.c-unrevDays {
+  width: 9%;
 }
 /* --- Main workload summary table styles ---
    Keeps the workload and staffing tables inside the white card: text wraps

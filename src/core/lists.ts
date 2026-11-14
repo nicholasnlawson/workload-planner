@@ -13,6 +13,7 @@ import type {
   State,
 } from "./types";
 import { DEFAULT_SURGICAL_WARDS, SURGERY_DIRECTORATES } from "./constants";
+import { setDirSettings } from "./settings";
 import { clean, norm, splitList, wordsRe } from "./util";
 
 // Entries of a list as saved (before they are read in)
@@ -408,8 +409,8 @@ export const highRiskConditions = (s: State, lines: string[]) => {
     .filter((r) => r.hits.length || r.skipped.length);
 };
 
-// Reads one of the four lists into the planner (label: where it came
-// from, shown in the status box; null if it couldn't be read)
+// Reads one of the lists into the planner (label: where it came from,
+// shown in the status box; null if it couldn't be read)
 export function loadList(
   s: State,
   kind: ListKind,
@@ -419,5 +420,6 @@ export function loadList(
   if (kind === "dir") setDirectory(s, list as RawEntry[], label);
   else if (kind === "crit") setCritical(s, list, label);
   else if (kind === "cond") setConditions(s, list, label);
+  else if (kind === "dset") setDirSettings(s, list, label);
   else setSurgeons(s, list as RawEntry[], label);
 }

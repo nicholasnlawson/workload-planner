@@ -10,6 +10,8 @@
 //   data into plain tab-separated text (fallback for clipboard copy)
 //   and comma-separated values (for "Save as CSV...", with a UTF-8 mark
 //   so Microsoft Excel opens it with the right symbols).
+import { cutoffsFor } from "./settings";
+import type { StaffLayout } from "./constants";
 import type { State, ViewOptions } from "./types";
 import { esc, fmtDateTime, ms } from "./util";
 import {
@@ -18,14 +20,12 @@ import {
   boarderWidth,
   cellValue,
   colColor,
+  columnShown,
   dirEntry,
   editOf,
-  hasSurgicalWard,
-  layoutName,
   medicalBoarders,
   pharmacistColours,
-  shown as isShown,
-  staffLayout,
+  staffLayoutFor,
   statCols,
   visibleWards,
   wardStats,
@@ -36,15 +36,50 @@ const dirLabel = (sel: string) =>
     sel as "__all" | "__none"
   ] || sel;
 
+const B =
+  "border:1px solid #000;padding:2px 6px;font-family:Arial,sans-serif;font-size:10pt;";
+// Text typed into a staffing box ("n/a" until something is typed)
+const staffValue = (values: Record<string, string>, key: string) =>
+  values[key] ?? "n/a";
+
+// The staffing table: the layout's cells row by row, perRow label/box
+// pairs to a row (a blank cell is a grey cell the width of a pair). With
+// one pair to a row the labels are left-aligned, otherwise centred.
+export function staffHTML(
+  layout: StaffLayout,
+  values: Record<string, string>,
+  email: boolean,
+): string {
+  const td = (extra = "") => (email ? ` style="${B}${extra}"` : "");
+  const general = layout.perRow === 1;
+  let html = `<table class="wl staff${general ? " general" : ""}" style="border-collapse:collapse;margin-bottom:12px;">`;
+  for (let i = 0; i < layout.fields.length; i += layout.perRow) {
+    html += "<tr>";
+    for (const [key, label] of layout.fields.slice(i, i + layout.perRow)) {
+      if (!key) {
+        html += email
+          ? `<td colspan="2" style="${B}background:#808080;"></td>`
+          : '<td colspan="2" class="grey"></td>';
+        continue;
+      }
+      const align = general ? "left" : "center";
+      const v = staffValue(values, key);
+      html += `<th${email ? ` style="${B}background:#dce6f1;font-weight:bold;text-align:${align};"` : ""}>${label}</th>`;
+      html += `<td class="edit wide"${td(`text-align:${align};min-width:${general ? 240 : 140}px;`)}>${email ? esc(v) : `<input data-staff="${key}" value="${esc(v)}" size="1">`}</td>`;
+    }
+    html += "</tr>";
+  }
+  return html + "</table>";
+}
+
 export function buildHTML(s: State, view: ViewOptions, email: boolean): string {
   const sel = view.directorate;
-  const surg = hasSurgicalWard(s, sel);
-  const shown = (key: string) =>
-    isShown(view.columns, key, layoutName(sel), surg);
+  const cut = cutoffsFor(s, sel);
+  const shown = columnShown(s, view.columns, sel);
   const wards = visibleWards(s, sel);
   const staff = view.includeStaff;
   const colours = pharmacistColours(s, wards);
-  const cols = statCols().filter((c) => shown(c.key));
+  const cols = statCols(cut).filter((c) => shown(c.key));
   const show = {
     spec: shown("specialty"),
     pts: shown("pts"),
@@ -52,8 +87,6 @@ export function buildHTML(s: State, view: ViewOptions, email: boolean): string {
     pharm: staff && shown("pharm"),
     comment: staff && shown("comment"),
   };
-  const B =
-    "border:1px solid #000;padding:2px 6px;font-family:Arial,sans-serif;font-size:10pt;";
   const TH = email
     ? ` style="${B}background:#dce6f1;font-weight:bold;text-align:center;vertical-align:top;"`
     : "";
@@ -79,27 +112,7 @@ export function buildHTML(s: State, view: ViewOptions, email: boolean): string {
   if (email)
     html += `<p style="font-family:Arial,sans-serif;font-size:11pt;font-weight:bold;margin:0 0 6px;">Pharmacy workload &ndash; ${esc(dirName)}${repDate ? " &ndash; " + fmtDateTime(repDate) : ""}</p>`;
 
-  if (staff) {
-    const layout = staffLayout(sel);
-    const general = layout.perRow === 1;
-    html += `<table class="wl staff${general ? " general" : ""}" style="border-collapse:collapse;margin-bottom:12px;">`;
-    for (let i = 0; i < layout.fields.length; i += layout.perRow) {
-      html += "<tr>";
-      for (const [key, label] of layout.fields.slice(i, i + layout.perRow)) {
-        if (!key) {
-          html += email
-            ? `<td colspan="2" style="${B}background:#808080;"></td>`
-            : '<td colspan="2" class="grey"></td>';
-          continue;
-        }
-        const align = general ? "left" : "center";
-        html += `<th${email ? ` style="${B}background:#dce6f1;font-weight:bold;text-align:${align};"` : ""}>${label}</th>`;
-        html += `<td class="edit wide"${td(`text-align:${align};min-width:${general ? 240 : 140}px;`)}>${email ? esc(s.staff[key]) : `<input data-staff="${key}" value="${esc(s.staff[key])}" size="1">`}</td>`;
-      }
-      html += "</tr>";
-    }
-    html += "</table>";
-  }
+  if (staff) html += staffHTML(staffLayoutFor(s, sel), s.staff, email);
 
   const amCount = new Set(
     wards
@@ -152,7 +165,7 @@ export function buildHTML(s: State, view: ViewOptions, email: boolean): string {
   };
   cols.forEach((c) => (totals[c.key] = 0));
   for (const w of wards) {
-    const st = w.closed ? null : wardStats(s, w),
+    const st = w.closed ? null : wardStats(s, w, cut),
       d = dirEntry(s, w.code),
       e = editOf(s, w.code);
     if (st) {
@@ -231,12 +244,11 @@ export function buildHTML(s: State, view: ViewOptions, email: boolean): string {
 
 export function buildRows(s: State, view: ViewOptions): string[][] {
   const sel = view.directorate;
-  const surg = hasSurgicalWard(s, sel);
-  const shown = (key: string) =>
-    isShown(view.columns, key, layoutName(sel), surg);
+  const cut = cutoffsFor(s, sel);
+  const shown = columnShown(s, view.columns, sel);
   const wards = visibleWards(s, sel),
     staff = view.includeStaff;
-  const cols = statCols().filter((c) => shown(c.key));
+  const cols = statCols(cut).filter((c) => shown(c.key));
   const spec = shown("specialty"),
     pts = shown("pts"),
     mb = shown("medBords"),
@@ -244,15 +256,19 @@ export function buildRows(s: State, view: ViewOptions): string[][] {
     comment = staff && shown("comment");
   const rows: string[][] = [];
   if (staff) {
-    staffLayout(sel)
+    staffLayoutFor(s, sel)
       .fields.filter((f) => f[0])
       .forEach(([k, l]) =>
         rows.push([
           l
             .replace(/<[^>]+>/g, " ")
+            .replace(/&amp;/g, "&")
+            .replace(/&lt;/g, "<")
+            .replace(/&gt;/g, ">")
+            .replace(/&quot;/g, '"')
             .replace(/\s+/g, " ")
             .trim(),
-          s.staff[k as string],
+          staffValue(s.staff, k as string),
         ]),
       );
     rows.push([]);
@@ -267,7 +283,7 @@ export function buildRows(s: State, view: ViewOptions): string[][] {
     ...(comment ? ["Comments"] : []),
   ]);
   for (const w of wards) {
-    const st = w.closed ? null : wardStats(s, w),
+    const st = w.closed ? null : wardStats(s, w, cut),
       d = dirEntry(s, w.code),
       e = editOf(s, w.code);
     const counts: unknown[] = st

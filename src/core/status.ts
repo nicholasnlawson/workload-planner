@@ -2,7 +2,7 @@
 // THE STATUS BOX
 // =====================================================================
 // buildStatus() makes the status box under the file drop zone. It
-// confirms whether the four lists loaded, lists every report file loaded
+// confirms whether the lists loaded, lists every report file loaded
 // so far, and runs safety checks (warning if a report's printed total
 // doesn't match the number of patients/items found, if a ward has no
 // review list, if an Hx patient has no admission date, or if a ward code
@@ -24,7 +24,8 @@ export interface StatusText {
   // Extra details after a report's kind (e.g. who uploaded it), as HTML
   fileMeta(f: LoadedFile): string;
   // Prefix of problems found in the critical medicines / conditions lists
-  problemPrefix(kind: "crit" | "cond"): string;
+  // and the directorate settings
+  problemPrefix(kind: "crit" | "cond" | "dset"): string;
 }
 
 export function buildStatus(
@@ -53,6 +54,13 @@ export function buildStatus(
       ? `<div class="ok">Surgeon mnemonics: ${text.listSource(s.surgFile)} (${s.surgeons.length} surgeons)</div>`
       : `<div class="err">No surgeon mnemonics list loaded. ${text.dataProblem("surg")} Medical boarders on Surgery wards won't be found.</div>`,
   );
+  // Optional: without it the built-in columns and cut-offs are used
+  const nSet = s.dirSettings.filter((d) => d.directorate !== "*").length;
+  out.push(
+    s.dsetFile
+      ? `<div class="ok">Directorate settings: ${text.listSource(s.dsetFile)} (${nSet ? `${nSet} directorate${nSet === 1 ? "" : "s"}` : "default only"})</div>`
+      : `<div class="warn">No directorate settings loaded. ${text.dataProblem("dset")} The built-in columns and time cut-offs are used.</div>`,
+  );
   if (s.files.length) {
     out.push(
       `<div>${text.reportsHeading}</div><ul>` +
@@ -78,6 +86,7 @@ export function buildStatus(
     ...s.warnings,
     ...(s.critProblems || []).map((p) => `${text.problemPrefix("crit")}${p}`),
     ...(s.condProblems || []).map((p) => `${text.problemPrefix("cond")}${p}`),
+    ...(s.dsetProblems || []).map((p) => `${text.problemPrefix("dset")}${p}`),
   ];
   if (s.wards.size && !s.reviews.size)
     warns.push(

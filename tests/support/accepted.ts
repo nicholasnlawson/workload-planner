@@ -26,12 +26,24 @@ const sortReports = (html: string) =>
 //    sentence about it above the table)
 const SURGICAL =
   /<th class="c-surgical">[^<]*<\/th>|<td class="chk"><input type="checkbox" data-f="surgical"[^>]*><\/td>| ?Tick <b>Surgical ward<\/b> for wards where medical boarders should be found \(patients whose consultant isn't on the Surgeon mnemonics list\)\./g;
+// 4. Directorate settings: a "Directorate settings" page (tab, editor and
+//    its column chooser), a line in the status box, and a note under the
+//    table's key when a directorate's time cut-offs aren't the built-in ones
+const DIR_SETTINGS =
+  /<button type="button" data-page="settings">[^<]*<\/button>|<section id="dsetPage"[\s\S]*?<\/section>|<dialog id="dsetColDialog">[\s\S]*?<\/dialog>|<dialog id="dsetStaffDialog">[\s\S]*?<\/dialog>| ?<span id="cutoffNote">[\s\S]*?<\/span>/g;
+export const withoutDirSettings = (html: string): string =>
+  html.replace(
+    /<div class="(?:ok|warn)">(?:Directorate settings:|No directorate settings loaded\.)[\s\S]*?<\/div>/,
+    "",
+  );
+
 const squash = (html: string | undefined) =>
   (html ?? "").replace(/\s+/g, " ").trim();
 const withoutNew = (html: string | undefined, target: string) =>
   squash(
-    squash(html)
+    withoutDirSettings(squash(html))
       .replace(SURGICAL, "")
+      .replace(DIR_SETTINGS, "")
       .replace(target === "new-browser" ? ASK_DIALOG : /(?!)/g, ""),
   );
 
@@ -49,7 +61,16 @@ export function acceptedDifference(
     return (
       withoutNew(got.editors?.dirEdit, target) === squash(want.editors?.dirEdit)
     );
-  if (MULTI_BATCH.includes(scenario) && d.path === ".statusDom")
-    return sortReports(got.statusDom) === sortReports(want.statusDom);
+  if (d.path === ".statusDom") {
+    const status = withoutDirSettings(got.statusDom);
+    return MULTI_BATCH.includes(scenario)
+      ? sortReports(status) === sortReports(want.statusDom)
+      : status === want.statusDom;
+  }
+  if (d.path.startsWith(".nav"))
+    return (
+      JSON.stringify(got.nav?.filter((n) => n.click !== "settings")) ===
+      JSON.stringify(want.nav)
+    );
   return false;
 }

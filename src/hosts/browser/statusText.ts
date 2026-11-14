@@ -7,6 +7,7 @@ export const DATA_FILES: Record<ListKind, string> = {
   crit: "critical_meds.js",
   cond: "high_risk_conditions.js",
   surg: "surgeon_mnemonics.js",
+  dset: "directorate_settings.js",
 };
 
 // missing: data files the page couldn't load (window.DATA_MISSING)

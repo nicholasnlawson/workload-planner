@@ -7,7 +7,7 @@
 // that fit in a SharePoint text column. Everyone who opens the app gets
 // the saved reports back and the same table is built from them. Reports
 // older than 12 hours are ignored here, and deleted by the host app and
-// the clean-up flows (see docs/SETUP.md). The four lists are saved the
+// the clean-up flows (see docs/SETUP.md). The lists are saved the
 // same way in the WorkloadConfig SharePoint list.
 import type { ListKind, ReportDoc } from "../../core";
 

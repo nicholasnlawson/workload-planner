@@ -7,7 +7,7 @@
 // - The page is drawn inside the control (root) instead of the whole browser
 //   window, and its styles are scoped to .wp-root.
 // - PDF.js is bundled into the control instead of loaded from the lib folder.
-// - The four lists are read from, and saved to, the WorkloadConfig
+// - The lists (and directorate settings) are read from, and saved to, the WorkloadConfig
 //   SharePoint list (through the host app) instead of .js files in a shared
 //   folder. The built-in copies (from data/) are used until a list is first
 //   saved.
@@ -54,6 +54,7 @@ const SAVE_LABEL: Record<ListKind, string> = {
   crit: "Save critical medicines",
   cond: "Save high-risk conditions",
   surg: "Save surgeon mnemonics",
+  dset: "Save directorate settings",
 };
 
 // The planner in the code component. requestSave passes a save request
@@ -70,7 +71,7 @@ export function mountPcfPlanner(
     lastRequest = { ...req, id: `${Date.now()}-${++requestSeq}` };
     out.requestSave(JSON.stringify(lastRequest));
   }
-  // The four lists from the WorkloadConfig SharePoint list. A list not
+  // The lists from the WorkloadConfig SharePoint list. A list not
   // saved there yet uses its built-in copy.
   const listLabel = (by: unknown, at: number) =>
     `shared list, saved ${by ? `by ${by} ` : ""}${fmtDateTime(new Date(at))}`;
@@ -82,7 +83,13 @@ export function mountPcfPlanner(
   const host: PlannerHost = {
     template: {
       saveLabel: SAVE_LABEL,
-      savedAs: { dir: "once saved.", crit: "once saved.", cond: "once saved.", surg: "once saved." },
+      savedAs: {
+        dir: "once saved.",
+        crit: "once saved.",
+        cond: "once saved.",
+        surg: "once saved.",
+        dset: "once saved.",
+      },
       folderButton: () => "",
       stepTwoNote:
         "\n      Uploaded reports are shared with everyone who opens the planner and\n      are cleared automatically 12 hours after they were uploaded.",
@@ -102,7 +109,11 @@ export function mountPcfPlanner(
           ? `, uploaded ${f.meta.by ? `by ${esc(f.meta.by)} ` : ""}${fmtDateTime(new Date(f.meta.at))}`
           : "",
       problemPrefix: (kind) =>
-        kind === "crit" ? "Critical medicines list: " : "High-risk conditions list: ",
+        kind === "crit"
+          ? "Critical medicines list: "
+          : kind === "cond"
+            ? "High-risk conditions list: "
+            : "Directorate settings: ",
     },
     pdfjs: pdfjsLib as unknown as PdfJsLike,
     dropTarget: "root",

@@ -4,9 +4,9 @@
 // Starts the planner in "Workload Planner.html", opened directly from a
 // shared folder in Microsoft Edge or Google Chrome. Before this runs, the
 // page loads from the same folder:
-// 1. ward_directory.js, critical_meds.js, high_risk_conditions.js and
-//    surgeon_mnemonics.js — the four lists (edited on the planner's
-//    pages, which save them back into the folder).
+// 1. ward_directory.js, critical_meds.js, high_risk_conditions.js,
+//    surgeon_mnemonics.js and directorate_settings.js — the lists (edited
+//    on the planner's pages, which save them back into the folder).
 // 2. lib/pdf.min.js & lib/pdf.worker.min.js — Mozilla's PDF.js library
 //    (version 3.11.174, Apache 2.0 licence), so PDFs can be read completely
 //    offline without sending any patient data over the internet.
@@ -44,6 +44,7 @@ const saveName: Record<ListKind, string> = {
   crit: "Save critical_meds.js&hellip;",
   cond: "Save high_risk_conditions.js&hellip;",
   surg: "Save surgeon_mnemonics.js&hellip;",
+  dset: "Save directorate_settings.js&hellip;",
 };
 const savedAs = Object.fromEntries(
   LIST_KINDS.map((k) => [
@@ -151,7 +152,7 @@ try {
 } catch (_) {
   // Storage unavailable: nothing to clear
 }
-// Reads the four lists loaded by the script tags
+// Reads the lists loaded by the script tags
 for (const kind of LIST_KINDS) {
   const holder = win[LISTS[kind].global] as Record<string, unknown> | undefined;
   const list = holder && holder[LISTS[kind].key];

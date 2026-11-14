@@ -5,28 +5,37 @@
 // - Total patients on the ward ("pts").
 // - Patients needing a medicines history ("hx"): those with no status
 //   code or an unrecognised status code, broken down by how long ago
-//   they were admitted (18-24 hrs, 24-48 hrs, >48 hrs; Total also
-//   includes <18 hrs).
+//   they were admitted (by default 18-24 hrs, 24-48 hrs, >48 hrs; Total
+//   also includes <18 hrs).
 // - Patients with each recognised status: UQ (Urgent Queries),
 //   Q (Outstanding Queries), PRI (Review Incomplete, plus how many are
 //   >24 hrs old), TMR (Tech Meds Rec), and PRC (Review Complete).
 // - Patients whose status has not been updated for >1 week ("notRv").
 // - Unreviewed prescription items from the Review List ("unrev"), plus
 //   how many were prescribed >48 hrs and >7 days before the report ran.
+// The time cut-offs can be changed for each directorate (see settings.ts).
 import {
   DAY_MS,
   PALETTE,
-  STAFF_LAYOUTS,
+  DEFAULT_STAFF_LAYOUT,
   SURGERY_DIRECTORATES,
   VALID,
-  WEEK_MS,
   type LayoutName,
   type StaffLayout,
 } from "./constants";
 import { fresh } from "./reports";
+import {
+  BUILTIN_CUTOFFS,
+  columnDefaultsFor,
+  DEFAULT_DIRECTORATE,
+  staffGridFor,
+} from "./settings";
 import type {
   ColumnPrefs,
+  Cutoffs,
   DirEntry,
+  StaffCell,
+  StaffGrid,
   Patient,
   Review,
   ShownWard,
@@ -34,7 +43,7 @@ import type {
   Ward,
   WardEdit,
 } from "./types";
-import { ms, partKey } from "./util";
+import { esc, ms, partKey } from "./util";
 
 export const hoursIn = (p: Patient, w: Ward): number | null =>
   p.admitted && !isNaN(ms(p.admitted)) && w.reportDate
@@ -49,39 +58,51 @@ export interface StatCol {
   zero?: boolean;
   rev?: boolean;
 }
+// A number of days as shown in headings: "1 week", "2 weeks", "3 days"
+const daysText = (d: number) =>
+  d % 7 === 0
+    ? `${d / 7} week${d === 7 ? "" : "s"}`
+    : `${d} day${d === 1 ? "" : "s"}`;
+// Column key of the Hx time band starting at h hours
+export const hxBandKey = (h: number): string => `hx${h}`;
 // Defines the statistical columns shown after "Pts." in the workload table.
-// Columns with the same "group" share a merged top header cell.
-export function statCols(): StatCol[] {
+// Columns with the same "group" share a merged top header cell. The Hx
+// time bands and the age columns follow the directorate's cut-offs; the
+// keys of the age columns (pri24, notRv, unrev48, unrev7) stay the same
+// whatever their cut-off is.
+export function statCols(c: Cutoffs = BUILTIN_CUTOFFS): StatCol[] {
   const H = "Hx.",
     R = "Review status";
+  const b = c.hxBands;
   return [
     { key: "hx", label: "Total", text: "Hx", group: H, zero: true },
-    {
-      key: "hx18",
-      label: "18&ndash;24<br>hrs",
-      text: "Hx 18-24 hrs",
-      group: H,
-    },
-    {
-      key: "hx24",
-      label: "24&ndash;48<br>hrs",
-      text: "Hx 24-48 hrs",
-      group: H,
-    },
-    {
-      key: "hx48",
-      label: "&gt;48<br>hrs",
-      text: "Hx >48 hrs",
-      group: H,
-    },
+    ...b.map((h, i) =>
+      i + 1 < b.length
+        ? {
+            key: hxBandKey(h),
+            label: `${h}&ndash;${b[i + 1]}<br>hrs`,
+            text: `Hx ${h}-${b[i + 1]} hrs`,
+            group: H,
+          }
+        : {
+            key: hxBandKey(h),
+            label: `&gt;${h}<br>hrs`,
+            text: `Hx >${h} hrs`,
+            group: H,
+          },
+    ),
     ...[
       ["UQ"],
       ["Q"],
       ["PRI"],
-      ["pri24", "PRI<br>&gt;24 hrs", "PRI >24 hrs"],
+      ["pri24", `PRI<br>&gt;${c.priHrs} hrs`, `PRI >${c.priHrs} hrs`],
       ["TMR"],
       ["PRC"],
-      ["notRv", "Not r/v<br>&gt;1 week", "Not r/v >1 week"],
+      [
+        "notRv",
+        `Not r/v<br>&gt;${daysText(c.notRvDays)}`,
+        `Not r/v >${daysText(c.notRvDays)}`,
+      ],
     ].map(([key, label = key, text = key]) => ({
       key,
       label,
@@ -90,8 +111,12 @@ export function statCols(): StatCol[] {
     })),
     ...[
       ["unrev", "Total", "Unreviewed"],
-      ["unrev48", "&gt;48<br>hrs", "Unreviewed >48 hrs"],
-      ["unrev7", "&gt;7<br>days", "Unreviewed >7 days"],
+      ["unrev48", `&gt;${c.unrevHrs}<br>hrs`, `Unreviewed >${c.unrevHrs} hrs`],
+      [
+        "unrev7",
+        `&gt;${c.unrevDays}<br>day${c.unrevDays === 1 ? "" : "s"}`,
+        `Unreviewed >${c.unrevDays} day${c.unrevDays === 1 ? "" : "s"}`,
+      ],
     ].map(([key, label, text]) => ({
       key,
       label,
@@ -109,16 +134,19 @@ export interface WardStats {
   revMissing: boolean;
   [key: string]: number | string[] | boolean;
 }
-export function wardStats(s: State, w: Ward): WardStats {
+export function wardStats(
+  s: State,
+  w: Ward,
+  c: Cutoffs = BUILTIN_CUTOFFS,
+): WardStats {
+  const bands = c.hxBands;
   const st: Record<string, number> & {
     unknown: string[];
     noAdmit: string[];
   } = {
     pts: w.patients.length,
     hx: 0,
-    hx18: 0,
-    hx24: 0,
-    hx48: 0,
+    ...Object.fromEntries(bands.map((h) => [hxBandKey(h), 0])),
     pri24: 0,
     notRv: 0,
     unknown: [],
@@ -132,16 +160,23 @@ export function wardStats(s: State, w: Ward): WardStats {
       if (code) st.unknown.push(`${p.bed} (${code})`);
       const hrs = hoursIn(p, w);
       if (hrs == null) st.noAdmit.push(p.bed);
-      else if (hrs >= 48) st.hx48++;
-      else if (hrs >= 24) st.hx24++;
-      else if (hrs >= 18) st.hx18++;
+      else {
+        const band = [...bands].reverse().find((h) => hrs >= h);
+        if (band !== undefined) st[hxBandKey(band)]++;
+      }
       continue;
     }
     const status = p.status as NonNullable<Patient["status"]>;
     st[code]++;
-    if (code === "PRI" && ms(w.reportDate) - ms(status.date) > DAY_MS)
+    if (
+      code === "PRI" &&
+      ms(w.reportDate) - ms(status.date) > c.priHrs * 3600e3
+    )
       st.pri24++;
-    if (w.reportDate && ms(w.reportDate) - ms(status.date) > WEEK_MS)
+    if (
+      w.reportDate &&
+      ms(w.reportDate) - ms(status.date) > c.notRvDays * DAY_MS
+    )
       st.notRv++;
   }
   const out = st as unknown as WardStats & Record<string, number>;
@@ -152,8 +187,8 @@ export function wardStats(s: State, w: Ward): WardStats {
     for (const it of rv.items) {
       const age = ms(it.rd || rv.reportDate || w.reportDate) - ms(it.px);
       out.unrev++;
-      if (age > 2 * DAY_MS) out.unrev48++;
-      if (age > WEEK_MS) out.unrev7++;
+      if (age > c.unrevHrs * 3600e3) out.unrev48++;
+      if (age > c.unrevDays * DAY_MS) out.unrev7++;
     }
   return out;
 }
@@ -373,13 +408,46 @@ export function pharmacistColours(
   return map;
 }
 
-// Staffing layout for the selected directorate
+// Surgery or other directorate (for column defaults)
 export const layoutName = (sel: string): LayoutName =>
   SURGERY_DIRECTORATES.includes(String(sel).trim().toLowerCase())
     ? "surgery"
     : "general";
-export const staffLayout = (sel: string): StaffLayout =>
-  STAFF_LAYOUTS[layoutName(sel)];
+// A staffing table from the directorate settings, as a layout: each
+// label as HTML (its note on a second line, in italics)
+export const gridLayout = (g: StaffGrid): StaffLayout => ({
+  perRow: g.perRow,
+  fields: g.cells.map((c): [string | null, string] =>
+    c.blank
+      ? [null, ""]
+      : [
+          c.key as string,
+          esc(c.label) +
+            (c.note
+              ? `<br><i style="font-weight:normal">${esc(c.note)}</i>`
+              : ""),
+        ],
+  ),
+});
+// A built-in layout as a staffing table (for editing)
+export const layoutGrid = (l: StaffLayout): StaffGrid => ({
+  perRow: l.perRow,
+  cells: l.fields.map(([key, html]): StaffCell => {
+    if (!key) return { blank: true };
+    const [label, ...rest] = html.split("<br>");
+    const note = rest
+      .join(" ")
+      .replace(/<[^>]+>/g, "")
+      .trim();
+    return { key, label, ...(note ? { note } : {}) };
+  }),
+});
+// The staffing table for the directorate drop-down value: its
+// directorate settings (then the Default row's), else the built-in table
+export const staffLayoutFor = (s: State, sel: string): StaffLayout => {
+  const g = staffGridFor(s, sel);
+  return g ? gridLayout(g) : DEFAULT_STAFF_LAYOUT;
+};
 
 // Column visibility (from the "Columns..." button), separately for the
 // Surgery layout and the General layout. Every column is shown by
@@ -401,9 +469,42 @@ export const shown = (
 export const hasSurgicalWard = (s: State, sel: string): boolean =>
   visibleWards(s, sel).some((w) => isSurgicalWard(s, w.code));
 
+// Where this computer's "Columns..." choices for a directorate are kept
+// in ColumnPrefs
+export const localColumnsKey = (sel: string): string => "dir:" + sel;
+// Whether each column is shown for the selected directorate:
+// 1. the choice made on this computer for it ("Columns..."),
+// 2. its directorate settings (then the default directorate settings),
+// 3. a choice made on this computer before directorate settings existed
+//    (kept per staffing layout),
+// 4. the built-in default.
+export function columnShown(
+  s: State,
+  prefs: ColumnPrefs,
+  sel: string,
+): (key: string) => boolean {
+  const local = prefs[localColumnsKey(sel)] || {};
+  const shared = columnDefaultsFor(s, sel);
+  const l = layoutName(sel),
+    surg = hasSurgicalWard(s, sel);
+  return (key) => local[key] ?? shared[key] ?? shown(prefs, key, l, surg);
+}
+// The built-in default for a column in a directorate (or the default
+// directorate settings, "*", which cover All loaded wards)
+export const builtinColumnShown = (
+  s: State,
+  key: string,
+  directorate: string,
+): boolean => {
+  const sel = directorate === DEFAULT_DIRECTORATE ? "__all" : directorate;
+  return shown({}, key, layoutName(sel), hasSurgicalWard(s, sel));
+};
+
 // The column chooser's groups: [heading, [[key, label], ...]]
-export function colGroups(): [string, [string, string][]][] {
-  const sc = statCols();
+export function colGroups(
+  c: Cutoffs = BUILTIN_CUTOFFS,
+): [string, [string, string][]][] {
+  const sc = statCols(c);
   const plain = (s: string) => s.replace(/<br>/g, " ");
   return [
     [

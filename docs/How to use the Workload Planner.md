@@ -21,9 +21,10 @@ Keep these together in the same folder on the shared drive:
 | `critical_meds.js`        | Critical medicines, their aliases and exceptions, to flag                                             |
 | `high_risk_conditions.js` | High-risk conditions, their aliases and exceptions, to look for in past medical history               |
 | `surgeon_mnemonics.js`    | Surgeons and their ward list mnemonics, used to find medical boarders on Surgery wards                |
+| `directorate_settings.js` | Each directorate's default columns and time cut-offs (Hx time bands etc.)                             |
 | `ward_codes.docx`         | Word list of ward codes – rewritten every time the ward directory is saved, so don't edit it by hand  |
 
-The four lists load automatically when the page opens – there's no need to select them. Edit them on the **Ward directory**, **Critical medicines**, **High-risk conditions** and **Surgeon mnemonics** pages of the tool (see below).
+The lists load automatically when the page opens – there's no need to select them. Edit them on the **Ward directory**, **Critical medicines**, **High-risk conditions**, **Surgeon mnemonics** and **Directorate settings** pages of the tool (see below).
 
 Save each day's reports into this folder, or into a subfolder inside it (e.g. `Ward Reports`).
 
@@ -80,7 +81,9 @@ Both copy the list the same way Microsoft Word does, so the EMR accepts the whol
 | **Unreviewed items Total / >48 hrs / >7 days**  | Items on the unreviewed list and how long ago they were prescribed. >48 hrs includes the >7 days items. "–" means no unreviewed list was loaded for that ward. |
 | **Boarders**                                    | Medical boarders – filled in automatically on wards ticked **Surgical ward** in the ward directory, typed by hand elsewhere                                |
 
-Click **Columns…** to choose which columns appear in the table and the email copy. Surgery and the other directorates (including All loaded wards) each keep their own choices, which are remembered on that computer. By default every column is shown, except **Boarders**, which only appears for Surgery and for directorates (or All loaded wards) that include a surgical ward, e.g. STDH. **Reset to defaults** in the same window restores this.
+The hours and days above are the built-in **time cut-offs**. Each directorate can have its own on the **Directorate settings** page (e.g. Hx bands of 6–12, 12–18, 18–24, 24–48 and >48 hrs); the column headings always show the cut-offs in use, and a note under the table's key lists them when they differ from the built-in ones.
+
+Each directorate starts with the **default columns** set for it on the **Directorate settings** page (the same for everyone). Without one, every column is shown, except **Boarders**, which only appears for Surgery and for directorates (or All loaded wards) that include a surgical ward, e.g. STDH. Click **Columns…** to change which columns appear in the table and the email copy for the selected directorate; your choices are remembered on that computer. **Reset to defaults** in the same window goes back to the directorate's settings.
 
 Wards not in the ward directory appear under **Not in directory** in the directorate drop-down; **All loaded wards** shows everything at once.
 
@@ -114,7 +117,7 @@ Patients with no status on the ward list show **Hx required** in bold red across
 
 ## Updating the lists
 
-The **Ward directory**, **Critical medicines**, **High-risk conditions** and **Surgeon mnemonics** pages (buttons at the top of the tool) let anyone edit the lists:
+The **Ward directory**, **Critical medicines**, **High-risk conditions**, **Surgeon mnemonics** and **Directorate settings** pages (buttons at the top of the tool) let anyone edit the lists:
 
 - **Ward directory** – each ward's **Ward code** (must match the code printed on the reports exactly, e.g. `EAU:1-3`), **Display name** (shown in the table), **Specialty** and **Directorate**. The workload table follows this order; use the ↑ ↓ arrows to change it. **Add ward** adds a row at the bottom. The Directorate box suggests the directorates already in use. Keep the spelling the same so wards are grouped together.
   - **Surgical ward** – tick this for wards where medical boarders should be found (see **Surgeon mnemonics** below), whatever their directorate – e.g. the Surgery wards and STDH Ward 1 and SCIP. A ward directory saved before this tick box existed treats the Surgery directorate's wards, Ward 1 (`STWARD1`) and SCIP (`STSURGIP`) as surgical until it is next saved.
@@ -126,6 +129,19 @@ The **Ward directory**, **Critical medicines**, **High-risk conditions** and **S
   - Shorter words, abbreviations and anything with a number must match exactly, so `type 1 diabetes` never matches "Type 2 diabetes".
   - Avoid aliases that are everyday words or have another meaning. For example `MS` (multiple sclerosis or mitral stenosis), `PD` (Parkinson's or peritoneal dialysis), `MG` (also milligrams), `LD`, `ASD`, `AIDS` ("hearing aids"), `fit` ("fit and well") and `ALL` aren't in the list for this reason. Give the full name instead.
 - **Surgeon mnemonics** – each surgeon's **name**, **specialty** and the **mnemonic** printed in the ward list's Consultant column (e.g. `JATJ`). Must match the ward list exactly (capitals don't matter). Used to find medical boarders on surgical wards: any Hx patient on a ward ticked **Surgical ward** whose consultant mnemonic isn't in this list is counted as a boarder. If a surgeon is wrongly shown as a boarder, add or correct their mnemonic here.
+- **Directorate settings** – for each directorate, the columns everyone sees by default, the time cut-offs its columns use, and the layout of its staffing table. **Add directorate** adds a row (the Directorate box suggests the Ward directory's directorates; the name must match). The **Default** row is used for every directorate without its own row, for any box left blank in a row, and for **All loaded wards** and **Not in directory**; a blank box shows in grey the value it will use. Use whole numbers.
+  - **Hx time bands** – the hours since admission at which each Hx column starts, separated by commas (up to 8). `18, 24, 48` gives 18–24, 24–48 and >48 hrs; `6, 12, 18, 24, 48` adds 6–12 and 12–18 hrs. Hx Total still counts everyone, including patients admitted less than the first number of hours ago.
+  - **PRI patients over (hrs)** and **Patients not r/v over (days)** – count **patients**: the PRI >24 hrs and Not r/v >1 week columns. Not r/v also sets which patients are shown in red in Patient details.
+  - **Unreviewed meds over (hrs)** and **(days)** – count **unreviewed medicines** (review list items, by how long ago they were prescribed): the Unreviewed items >48 hrs and >7 days columns. The hours also set the count in brackets in Patient details.
+  - Hover over a heading to see exactly what it counts.
+  - **Staffing table** – lays out the boxes shown above the workload table when **Include staffing & pharmacist allocation** is ticked. In the window that opens:
+    - **Boxes per row** (1–4) sets how many label-and-box pairs go across each row. Cells are placed row by row in the order listed; the **Position** column shows where each lands, and the **Preview** shows the table as it will look in the email.
+    - Each box has a **Label** and an optional **second line** in italics (e.g. "PM long stay reviews" with "[from SSEH lunch cover]").
+    - **+ Add box**, **+ Add grey blank cell** (fills the place of one pair, like the grey cell in Surgery's table), the ↑ ↓ arrows to move a cell, and **×** to remove one.
+    - **Start again from** loads the built-in **Two columns (built-in)** table (one label and box per row) or a copy of another row's table, e.g. **Surgery (four columns)** (two pairs per row, with the grey cell).
+    - Boxes with the same label share what is typed in them, so a name typed in **Co-ordinator** stays when you switch directorate. The Label box suggests labels already in use.
+    - **Use the defaults** goes back to the Default row's table (for the Default row: the built-in two-column table). Surgery's four-column table is set on its own Surgery row, which comes with the planner.
+  - **Default columns** – opens a window of tick boxes. **Done** keeps the ticks for that directorate; **Use the defaults** goes back to the Default row's columns (for the Default row, the built-in ones).
 - **×** deletes a row. Rows with problems (a missing name or code, or a duplicate) turn red when you save, and nothing is saved until they're fixed.
 - A dot next to the page button means there are unsaved changes. **Discard changes** goes back to the saved list.
 
@@ -155,7 +171,7 @@ Each review list item has a **drug name** (the drug name column, e.g. "Enoxapari
 
 ### Saving – browser version
 
-Click **Save ward_directory.js…**, **Save critical_meds.js…**, **Save high_risk_conditions.js…** or **Save surgeon_mnemonics.js…**. In Edge (or Chrome), the first time you save, a folder window opens: choose the **Workload Planner folder** (the one `Workload Planner.html` is in) and click **Select**, then **Save changes** / **Allow** when Edge asks to let the site edit files. The planner checks it's the right folder (it must contain this page and have the same name as the folder the page was opened from) and refuses any other. After that, saving writes straight into that folder, replacing the old file; Edge may ask once per session to allow editing again. To use a different folder (e.g. if the planner has been moved), click **Change save folder…**. The folder is remembered per person, per computer and browser. In other browsers, the file is downloaded instead; move it from Downloads into the Workload Planner folder, replacing the old file. Saving the ward directory also rewrites `ward_codes.docx` in the same folder (or downloads it too), so it always matches the saved directory.
+Click **Save ward_directory.js…**, **Save critical_meds.js…**, **Save high_risk_conditions.js…**, **Save surgeon_mnemonics.js…** or **Save directorate_settings.js…**. In Edge (or Chrome), the first time you save, a folder window opens: choose the **Workload Planner folder** (the one `Workload Planner.html` is in) and click **Select**, then **Save changes** / **Allow** when Edge asks to let the site edit files. The planner checks it's the right folder (it must contain this page and have the same name as the folder the page was opened from) and refuses any other. After that, saving writes straight into that folder, replacing the old file; Edge may ask once per session to allow editing again. To use a different folder (e.g. if the planner has been moved), click **Change save folder…**. The folder is remembered per person, per computer and browser. In other browsers, the file is downloaded instead; move it from Downloads into the Workload Planner folder, replacing the old file. Saving the ward directory also rewrites `ward_codes.docx` in the same folder (or downloads it too), so it always matches the saved directory.
 
 The changes apply straight away on your screen, and for everyone else the next time they open the planner. Consider keeping a copy of the old file before making big changes.
 

@@ -13,7 +13,7 @@
 // - buildDetails(): generates the collapsible <details> table for each
 //   ward, highlighting overdue reviews (>7 days) in red and flagging
 //   any "CRITICAL MEDS" found in an Hx patient's unreviewed items.
-import { DAY_MS, VALID, WEEK_MS } from "./constants";
+import { DAY_MS, VALID } from "./constants";
 import {
   COND_RULES,
   criticalMeds,
@@ -23,6 +23,7 @@ import {
   type Rule,
 } from "./lists";
 import { fresh, staleIn } from "./reports";
+import { cutoffsFor } from "./settings";
 import type {
   DetailsOptions,
   Patient,
@@ -100,6 +101,7 @@ export function buildDetails(
   opts: DetailsOptions,
 ): string {
   const historyOf = historyFinder(s);
+  const cut = cutoffsFor(s, directorate);
   return visibleWards(s, directorate)
     .filter((w): w is Ward => !w.closed)
     .map((w) => {
@@ -115,7 +117,7 @@ export function buildDetails(
                 (i) =>
                   ms(i.rd || (rv as Review).reportDate || w.reportDate) -
                     ms(i.px) >
-                  2 * DAY_MS,
+                  cut.unrevHrs * 3600e3,
               ).length
             : 0;
           const unrev = !items
@@ -129,7 +131,8 @@ export function buildDetails(
               ? Math.floor((ms(w.reportDate) - ms(st.date)) / 864e5)
               : "";
           const valid = st && VALID.includes(st.code);
-          const old = valid && ms(w.reportDate) - ms(st.date) > WEEK_MS;
+          const old =
+            valid && ms(w.reportDate) - ms(st.date) > cut.notRvDays * DAY_MS;
           const hrs = hoursIn(p, w);
           const status = !st
             ? ""
@@ -294,10 +297,10 @@ export function buildDetails(
       return `<details class="detail-ward" data-ward="${esc(w.code)}"${opts.openWards.has(w.code) ? " open" : ""}>
         <summary><h3>${esc(d ? d.display : w.code)}${d && d.specialty ? " &ndash; " + esc(d.specialty) : ""} &ndash; ${shown.length === w.patients.length ? "" : `${shown.length} of `}${w.patients.length} patients
           <button class="btn small no-print" data-print="${esc(w.code)}">Print</button></h3></summary>
-        <div class="det-meta">Ward list run ${fmtDateTime(w.reportDate)} ("${esc(w.file)}"); ${rvNote}${hxNote}.${partsNote} * = status not recognised, counted as Hx. Hrs = hours since admission (Hx patients only). Unrev. items = unreviewed items matched by hospital number, with those &gt;48 hrs old in brackets. CRITICAL MEDS = medicines from the critical medicines list found in a Hx patient's unreviewed items.${hxKey}${boarderKey}</div>
+        <div class="det-meta">Ward list run ${fmtDateTime(w.reportDate)} ("${esc(w.file)}"); ${rvNote}${hxNote}.${partsNote} * = status not recognised, counted as Hx. Hrs = hours since admission (Hx patients only). Unrev. items = unreviewed items matched by hospital number, with those &gt;${cut.unrevHrs} hrs old in brackets. CRITICAL MEDS = medicines from the critical medicines list found in a Hx patient's unreviewed items.${hxKey}${boarderKey}</div>
         <table class="det">
           <colgroup><col style="width:44px"><col style="width:190px"><col style="width:62px"><col style="width:44px"><col style="width:50px"><col style="width:62px"><col style="width:40px"><col><col style="width:66px"></colgroup>
-          <thead><tr><th>Bed</th><th>Patient</th><th>Admitted</th><th>Hrs</th><th>Status</th><th>Last r/v</th><th>Days ago</th><th>Comments</th><th>Unrev. items (&gt;48 hrs)</th></tr></thead>
+          <thead><tr><th>Bed</th><th>Patient</th><th>Admitted</th><th>Hrs</th><th>Status</th><th>Last r/v</th><th>Days ago</th><th>Comments</th><th>Unrev. items (&gt;${cut.unrevHrs} hrs)</th></tr></thead>
           <tbody>${rows}</tbody></table>${unmatchedNote}</details>`;
     })
     .join("");
