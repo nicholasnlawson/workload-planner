@@ -31,3 +31,6 @@
 - New dependencies: exact versions published at least 7 days ago.
 - Never commit report files (`Ward Reports/`, `tests/private/`) – they contain patient data. Only the
   synthetic fixtures in `tests/fixtures/mock/` may be committed. The GitHub repository is public.
+- After changing `tests/fixtures/mock/`, regenerate the goldens with `npx tsx scripts/capture-legacy.ts`
+  (needs the legacy folder, `WP_LEGACY_ROOT`); `tests/golden/META.json` records the fixture hashes.
+  The parity runs feed the legacy rule for surgical wards (`withLegacySurgical` in `tests/support/lists.ts`).

@@ -8,7 +8,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { launchChrome } from "../tests/support/chrome.js";
-import { loadLists } from "../tests/support/lists.js";
+import { loadLists, withLegacySurgical } from "../tests/support/lists.js";
 import {
   GOLDEN_DIR,
   NEW_ROOT,
@@ -32,7 +32,7 @@ const pairs = [
 const OUT = join(NEW_ROOT, "tests", "private", "parity");
 
 async function main(): Promise<void> {
-  const lists = await loadLists();
+  const lists = withLegacySurgical(await loadLists());
   const scenarios = isPrivate ? PRIVATE_SCENARIOS : PUBLIC_SCENARIOS;
   let failures = 0;
   for (const { target: factory, legacy } of pairs) {

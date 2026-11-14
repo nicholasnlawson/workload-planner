@@ -58,6 +58,22 @@ export interface Lists {
 // Same limit the PCF planner uses to split saved text into SharePoint columns
 const CHUNK_CHARS = 30000;
 
+function chunkRows(kind: ListKind, list: unknown[]): ConfigRow[] {
+  const text = JSON.stringify(list);
+  const chunks: string[] = [];
+  for (let i = 0; i < text.length || chunks.length === 0; i += CHUNK_CHARS) {
+    chunks.push(text.slice(i, i + CHUNK_CHARS));
+  }
+  return chunks.map((Chunk, Seq) => ({
+    Kind: kind,
+    Seq,
+    Parts: chunks.length,
+    Chunk,
+    SavedBy: HOST_USER,
+    SavedAt: FROZEN_ISO,
+  }));
+}
+
 export async function loadLists(): Promise<Lists> {
   const items = {} as Record<ListKind, unknown[]>;
   const configRows: ConfigRow[] = [];
@@ -71,21 +87,30 @@ export async function loadLists(): Promise<Lists> {
     if (!Array.isArray(list))
       throw new Error(`${l.file}: ${l.global}.${l.key} is not an array`);
     items[l.kind] = list;
-    const text = JSON.stringify(list);
-    const chunks: string[] = [];
-    for (let i = 0; i < text.length || chunks.length === 0; i += CHUNK_CHARS) {
-      chunks.push(text.slice(i, i + CHUNK_CHARS));
-    }
-    chunks.forEach((Chunk, Seq) =>
-      configRows.push({
-        Kind: l.kind,
-        Seq,
-        Parts: chunks.length,
-        Chunk,
-        SavedBy: HOST_USER,
-        SavedAt: FROZEN_ISO,
-      }),
-    );
+    configRows.push(...chunkRows(l.kind, list));
   }
   return { items, configRows };
+}
+
+// Intentional difference: medical boarders are found on wards ticked
+// Surgical ward; the legacy tools found them on Surgery directorate wards
+// only. Ticking exactly those wards gives the legacy output.
+export const legacySurgical = (wards: unknown[]): unknown[] =>
+  (wards as { directorate?: string }[]).map((w) => ({
+    ...w,
+    surgical:
+      String(w.directorate ?? "")
+        .trim()
+        .toLowerCase() === "surgery",
+  }));
+
+export function withLegacySurgical(lists: Lists): Lists {
+  const dir = legacySurgical(lists.items.dir);
+  return {
+    items: { ...lists.items, dir },
+    configRows: [
+      ...lists.configRows.filter((r) => r.Kind !== "dir"),
+      ...chunkRows("dir", dir),
+    ],
+  };
 }

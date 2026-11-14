@@ -30,7 +30,7 @@ import {
   DATA_FILES,
 } from "../../src/hosts/browser/statusText";
 import { withoutDirSettings } from "../support/accepted.js";
-import { loadLists, type Lists } from "../support/lists.js";
+import { legacySurgical, loadLists, type Lists } from "../support/lists.js";
 import { GOLDEN_DIR, MOCK_DIR } from "../support/paths.js";
 import { LEGACY_COLUMNS, type Golden } from "../support/runner.js";
 import { FROZEN_MS } from "../support/time.js";
@@ -78,7 +78,12 @@ interface Replay {
 async function replay(g: Golden): Promise<Replay> {
   const s = createState();
   for (const kind of LIST_KINDS)
-    loadList(s, kind, lists.items[kind], DATA_FILES[kind]);
+    loadList(
+      s,
+      kind,
+      kind === "dir" ? legacySurgical(lists.items.dir) : lists.items[kind],
+      DATA_FILES[kind],
+    );
   let docs: ReportDoc[] = [];
   const openWards = new Set<string>();
   const statusShown = new Set(ST_FILTERS.map((f) => f[0]));

@@ -1,7 +1,7 @@
 // The refactored products: the built browser page (dist/browser) and the
 // built PCF control (pcf/WorkloadPlannerPCF/out). Build them first:
 // npm run build:browser / npm run build:pcf
-import { cp, mkdtemp, rm, stat } from "node:fs/promises";
+import { cp, mkdtemp, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -15,10 +15,15 @@ export const PCF_PROJECT = join(NEW_ROOT, "pcf", "WorkloadPlannerPCF");
 
 export const newBrowserTarget: TargetFactory = {
   name: "new-browser",
-  async prepare() {
+  async prepare(lists) {
     // A copy, so nothing can write into dist
     const dir = await mkdtemp(join(tmpdir(), "wp-new-browser-"));
     await cp(BROWSER_DIST, dir, { recursive: true });
+    // The ward directory being compared (see withLegacySurgical)
+    await writeFile(
+      join(dir, "ward_directory.js"),
+      `window.WARD_DIRECTORY = ${JSON.stringify({ wards: lists.items.dir })};\n`,
+    );
     const url = pathToFileURL(join(dir, "Workload Planner.html")).href;
     return {
       name: "new-browser",
