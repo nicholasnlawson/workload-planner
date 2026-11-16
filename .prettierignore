@@ -2,6 +2,7 @@ node_modules
 package-lock.json
 tests/golden
 tests/private
+tests/fixtures/lists
 lib
 data
 docs

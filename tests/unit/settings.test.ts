@@ -3,6 +3,7 @@
 // values (which give the legacy table unchanged).
 import { describe, expect, it } from "vitest";
 import { loadLists } from "../support/lists";
+import { DATA_DIR } from "../support/paths";
 import {
   buildDetails,
   buildHTML,
@@ -218,7 +219,7 @@ describe("directorate settings", () => {
   });
 
   it("the shipped settings give Surgery the legacy four-column table", async () => {
-    const s = state((await loadLists()).items.dset);
+    const s = state((await loadLists(DATA_DIR)).items.dset);
     expect(s.dsetProblems).toEqual([]);
     // The layout the legacy tool (and earlier copies) built in for Surgery
     expect(staffLayoutFor(s, "Surgery")).toEqual({

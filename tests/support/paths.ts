@@ -19,6 +19,9 @@ export const PRIVATE_REPORTS_DIR =
   join(LEGACY_ROOT, "Ward Reports", "Examples");
 
 export const DATA_DIR = join(NEW_ROOT, "data");
+// Frozen copies of data/*.js that the goldens were captured with, so editing
+// the shipped lists doesn't change the parity results
+export const LISTS_DIR = join(NEW_ROOT, "tests", "fixtures", "lists");
 export const LIB_DIR = join(NEW_ROOT, "lib");
 export const MOCK_DIR = join(NEW_ROOT, "tests", "fixtures", "mock");
 export const GOLDEN_DIR = join(NEW_ROOT, "tests", "golden");

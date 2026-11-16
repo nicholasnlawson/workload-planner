@@ -12,7 +12,13 @@
 //    offline without sending any patient data over the internet.
 // A data file that is missing is recorded in window.DATA_MISSING so a
 // helpful error message can be shown. Reports stay on this computer.
-import { LIST_KINDS, LISTS, type ListKind, type PdfJsLike } from "../../core";
+import {
+  dataFileText,
+  LIST_KINDS,
+  LISTS,
+  type ListKind,
+  type PdfJsLike,
+} from "../../core";
 import type { PlannerHost } from "../../ui/host";
 import { mountPlanner } from "../../ui/app";
 import { canChooseFolder, chooseFolder, saveFile } from "./saveFolder";
@@ -24,20 +30,6 @@ type PageWindow = Window & {
   pdfjsLib?: PdfJsLike;
 } & Record<string, unknown>;
 const win = window as unknown as PageWindow;
-
-// Formats a list back into the exact JavaScript file format needed for
-// "ward_directory.js", "critical_meds.js" etc. (one JSON entry per line)
-function dataFileText(kind: ListKind, items: unknown[]): string {
-  const f = LISTS[kind];
-  return (
-    `// ${f.title} for the Pharmacy Workload Planner.\n` +
-    `// Edit it on the "${f.page}" page of Workload Planner.html. If editing by hand,\n` +
-    `// keep the JSON format: double quotes, and a comma after every entry but the last.\n` +
-    `window.${f.global} = {\n  "${f.key}": [\n` +
-    items.map((i) => "    " + JSON.stringify(i)).join(",\n") +
-    `\n  ]\n};\n`
-  );
-}
 
 const saveName: Record<ListKind, string> = {
   dir: "Save ward_directory.js&hellip;",

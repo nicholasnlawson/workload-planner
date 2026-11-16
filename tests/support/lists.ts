@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { runInNewContext } from "node:vm";
-import { DATA_DIR } from "./paths.js";
+import { LISTS_DIR } from "./paths.js";
 import { FROZEN_ISO, HOST_USER } from "./time.js";
 
 export type ListKind = "dir" | "crit" | "cond" | "surg" | "dset";
@@ -74,11 +74,14 @@ function chunkRows(kind: ListKind, list: unknown[]): ConfigRow[] {
   }));
 }
 
-export async function loadLists(): Promise<Lists> {
+export const LIST_FILE_NAMES = LISTS.map((l) => l.file);
+
+// The lists in dir (by default the frozen copies the goldens were captured with)
+export async function loadLists(dir = LISTS_DIR): Promise<Lists> {
   const items = {} as Record<ListKind, unknown[]>;
   const configRows: ConfigRow[] = [];
   for (const l of LISTS) {
-    const source = await readFile(join(DATA_DIR, l.file), "utf8");
+    const source = await readFile(join(dir, l.file), "utf8");
     const sandbox: { window: Record<string, unknown> } = { window: {} };
     runInNewContext(source, sandbox, { filename: l.file });
     const holder = sandbox.window[l.global] as

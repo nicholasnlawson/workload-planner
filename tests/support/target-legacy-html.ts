@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Page } from "puppeteer-core";
-import { DATA_DIR, DATA_FILE_NAMES, LEGACY_HTML, LIB_DIR } from "./paths.js";
+import { DATA_FILE_NAMES, LEGACY_HTML, LIB_DIR, LISTS_DIR } from "./paths.js";
 import type { PreparedTarget, RawView, TargetFactory } from "./target.js";
 
 const PAGE_NAME = "Workload Planner.html";
@@ -69,7 +69,7 @@ async function prepareLegacyHtml(): Promise<PreparedTarget> {
   const html = await readFile(LEGACY_HTML, "utf8");
   await writeFile(join(dir, PAGE_NAME), instrumentLegacyHtml(html));
   for (const f of DATA_FILE_NAMES)
-    await copyFile(join(DATA_DIR, f), join(dir, f));
+    await copyFile(join(LISTS_DIR, f), join(dir, f));
   await cp(LIB_DIR, join(dir, "lib"), { recursive: true });
   const url = pathToFileURL(join(dir, PAGE_NAME)).href;
 

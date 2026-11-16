@@ -34,3 +34,11 @@
 - After changing `tests/fixtures/mock/`, regenerate the goldens with `npx tsx scripts/capture-legacy.ts`
   (needs the legacy folder, `WP_LEGACY_ROOT`); `tests/golden/META.json` records the fixture hashes.
   The parity runs feed the legacy rule for surgical wards (`withLegacySurgical` in `tests/support/lists.ts`).
+- The parity tests and golden captures read the lists from `tests/fixtures/lists/` (frozen copies of
+  `data/*.js`), so `data/*.js` can be edited (e.g. new surgeons) without touching the goldens. Only
+  settings.test.ts reads the shipped `data/` (it pins Surgery's row). Change the frozen copies only when
+  re-capturing the goldens.
+- `npm run pull-lists` copies the live app's lists (WorkloadConfig exported as CSV into
+  `Downloaded Power App lists (WorkloadConfig CSV)/`, git-ignored) into `data/*.js`, using
+  `dataFileText` (src/core/lists.ts) – the same format the browser page saves. Reader:
+  `scripts/power-app-csv.ts` (tested in tests/unit/power-app-csv.test.ts).

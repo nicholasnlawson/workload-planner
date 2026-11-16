@@ -11,6 +11,7 @@ export default tseslint.config(
       "pcf/**",
       "tests/golden/**",
       "tests/private/**",
+      "tests/fixtures/lists/**",
       "data/**",
       "lib/**",
       "docs/**",

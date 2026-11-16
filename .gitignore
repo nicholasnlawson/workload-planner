@@ -14,3 +14,5 @@ pcf/**/~
 # made by scripts/prepare-pcf.mjs
 src/hosts/pcf/defaults.generated.ts
 pcf/WorkloadPlannerPCF/WorkloadPlanner/css/
+# Lists downloaded from the live Power App (see the README.txt in the folder)
+Downloaded Power App lists (WorkloadConfig CSV)/*.csv

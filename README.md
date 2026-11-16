@@ -75,6 +75,12 @@ printing pass/fail only. Use it before releasing a change to report reading.
   follow `docs/SETUP.md` step 1.
 - The Power App's built-in lists are generated from `data/*.js` on every build
   (`scripts/prepare-pcf.mjs`), so update `data/` when the shared folder's lists change.
+- Before changing the code, copy the lists edited in the live Power App into `data/`:
+  in SharePoint open **WorkloadConfig** → **Export** → **Export to CSV**, put the file in
+  `Downloaded Power App lists (WorkloadConfig CSV)/`, run `npm run pull-lists`
+  (`-- --dry-run` to preview) and check `git diff data/`. Lists never saved in the app
+  are left alone, and nothing is written unless the whole CSV reads correctly.
+  The CSVs are git-ignored.
 
 ## Tests
 

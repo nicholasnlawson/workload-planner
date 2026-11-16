@@ -1,0 +1,67 @@
+// npm run pull-lists: reading the WorkloadConfig CSV export back into lists
+import { describe, expect, it } from "vitest";
+import { configRows } from "../../src/hosts/pcf/sharepoint";
+import { listsFromCsv, parseCsv } from "../../scripts/power-app-csv";
+
+const q = (v: unknown) => `"${String(v).replace(/"/g, '""')}"`;
+// A CSV laid out like SharePoint's Export to CSV (BOM, CRLF, all quoted)
+const csv = (rows: Record<string, unknown>[]) =>
+  "\uFEFF" +
+  ['"Title","Seq","Parts","Chunk","SavedBy"']
+    .concat(
+      rows.map((r) =>
+        [r.Kind, r.Seq, r.Parts, r.Chunk, r.SavedBy ?? "A User"]
+          .map(q)
+          .join(","),
+      ),
+    )
+    .join("\r\n") +
+  "\r\n";
+
+describe("parseCsv", () => {
+  it("handles quotes, commas and line breaks inside values", () => {
+    expect(parseCsv('\uFEFFa,b\r\n"x, ""y""","1\n2"\r\n')).toEqual([
+      ["a", "b"],
+      ['x, "y"', "1\n2"],
+    ]);
+  });
+});
+
+describe("listsFromCsv", () => {
+  const surgeons = [
+    { name: 'Mr "Quoted", Name', specialty: "General Surgery", mnemonic: "QN" },
+  ];
+
+  it("reads back what the app saves, in any row order", () => {
+    // Long enough to be saved in several chunks
+    const meds = Array.from({ length: 2000 }, (_, i) => ({
+      name: `Medicine ${i}`,
+      aliases: [`alias, ${i}`],
+    }));
+    const rows = [
+      ...configRows("crit", JSON.stringify(meds)).reverse(),
+      ...configRows("surg", JSON.stringify(surgeons)),
+    ];
+    expect(rows.filter((r) => r.Kind === "crit").length).toBeGreaterThan(1);
+    expect(listsFromCsv(csv(rows))).toEqual([
+      { kind: "crit", items: meds, savedBy: "A User" },
+      { kind: "surg", items: surgeons, savedBy: "A User" },
+    ]);
+  });
+
+  it("refuses a list with a missing or repeated chunk", () => {
+    const rows = configRows("crit", "x".repeat(70000));
+    expect(() => listsFromCsv(csv(rows.slice(1)))).toThrow(/Part 0 .* missing/);
+    expect(() => listsFromCsv(csv([...rows, rows[0]]))).toThrow(/saved twice/);
+  });
+
+  it("refuses a cut-short list and the wrong export", () => {
+    const [row] = configRows("surg", JSON.stringify(surgeons));
+    expect(() =>
+      listsFromCsv(csv([{ ...row, Chunk: String(row.Chunk).slice(0, 20) }])),
+    ).toThrow(/couldn't be read/);
+    expect(() => listsFromCsv('"Title","FileName","Kind"\r\n')).toThrow(
+      /no "Seq" column/,
+    );
+  });
+});

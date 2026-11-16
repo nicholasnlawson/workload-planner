@@ -12,7 +12,11 @@ import type {
   ReviewItem,
   State,
 } from "./types";
-import { DEFAULT_SURGICAL_WARDS, SURGERY_DIRECTORATES } from "./constants";
+import {
+  DEFAULT_SURGICAL_WARDS,
+  LISTS,
+  SURGERY_DIRECTORATES,
+} from "./constants";
 import { setDirSettings } from "./settings";
 import { clean, norm, splitList, wordsRe } from "./util";
 
@@ -422,4 +426,18 @@ export function loadList(
   else if (kind === "cond") setConditions(s, list, label);
   else if (kind === "dset") setDirSettings(s, list, label);
   else setSurgeons(s, list as RawEntry[], label);
+}
+
+// Formats a list back into the exact JavaScript file format needed for
+// "ward_directory.js", "critical_meds.js" etc. (one JSON entry per line)
+export function dataFileText(kind: ListKind, items: unknown[]): string {
+  const f = LISTS[kind];
+  return (
+    `// ${f.title} for the Pharmacy Workload Planner.\n` +
+    `// Edit it on the "${f.page}" page of Workload Planner.html. If editing by hand,\n` +
+    `// keep the JSON format: double quotes, and a comma after every entry but the last.\n` +
+    `window.${f.global} = {\n  "${f.key}": [\n` +
+    items.map((i) => "    " + JSON.stringify(i)).join(",\n") +
+    `\n  ]\n};\n`
+  );
 }

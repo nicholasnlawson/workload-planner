@@ -1,5 +1,5 @@
 // Surgeon mnemonics list for the Pharmacy Workload Planner.
-// Edit it on the "Surgeon mnemonics" page of Workload Planner.html. If editing file,
+// Edit it on the "Surgeon mnemonics" page of Workload Planner.html. If editing by hand,
 // keep the JSON format: double quotes, and a comma after every entry but the last.
 window.SURGEON_MNEMONICS = {
   "surgeons": [
@@ -27,6 +27,7 @@ window.SURGEON_MNEMONICS = {
     {"name":"Mr. Iftikar Mehmood","specialty":"General Surgery","mnemonic":"MEHI"},
     {"name":"Mr. John Crossman","specialty":"General Surgery","mnemonic":"CORJ"},
     {"name":"Mr. Marcin Pospiech","specialty":"General Surgery","mnemonic":"POSM"},
+    {"name":"Mr. Mohammed Aradaib","specialty":"General Surgery","mnemonic":"ARAM"},
     {"name":"Mr. Mujahid Pervaz","specialty":"General Surgery","mnemonic":"PERMU"},
     {"name":"Mr. Rafal Sopylo","specialty":"General Surgery","mnemonic":"SLAB"},
     {"name":"Mr. Rajesh Jain","specialty":"General Surgery","mnemonic":"JAIRA"},

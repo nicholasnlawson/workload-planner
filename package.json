@@ -23,7 +23,8 @@
     "parity": "tsx scripts/parity.ts",
     "parity:private": "tsx scripts/parity.ts --private",
     "capture:legacy": "tsx scripts/capture-legacy.ts",
-    "compare": "tsx scripts/compare-captures.ts"
+    "compare": "tsx scripts/compare-captures.ts",
+    "pull-lists": "tsx scripts/pull-lists.ts"
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",
