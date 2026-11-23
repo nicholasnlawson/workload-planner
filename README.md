@@ -78,7 +78,7 @@ printing pass/fail only. Use it before releasing a change to report reading.
 - Before changing the code, copy the lists edited in the live Power App into `data/`:
   in SharePoint open **WorkloadConfig** → **Export** → **Export to CSV**, put the file in
   `Downloaded Power App lists (WorkloadConfig CSV)/`, run `npm run pull-lists`
-  (`-- --dry-run` to preview) and check `git diff data/`. Lists never saved in the app
+  (`npm run pull-lists -- --dry-run` to preview) and check `git diff data/`. Lists never saved in the app
   are left alone, and nothing is written unless the whole CSV reads correctly.
   The CSVs are git-ignored.
 
@@ -140,3 +140,9 @@ The refactor keeps behaviour identical except:
    and the table's key a note when the cut-offs differ from the built-in
    ones. `tests/support/accepted.ts` accepts the new page, tab, status line
    and note.
+8. Power App: only the most recent upload of each kind of report (ward list,
+   ward list with history, review list) is used, so reports uploaded earlier
+   in the 12 hours drop out once newer ones are uploaded. A report whose
+   SharePoint rows were saved twice is read once (it used to be read twice,
+   doubling every count). Printing puts a copy of the ward lists in the
+   app's own page instead of a separate frame, which printed blank.

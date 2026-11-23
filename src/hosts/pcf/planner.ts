@@ -117,10 +117,11 @@ export function mountPcfPlanner(
     },
     pdfjs: pdfjsLib as unknown as PdfJsLike,
     dropTarget: "root",
-    printMode: "frame",
+    printMode: "copy",
     initialPage: "planner",
     user: () => userName,
     reportTtlMs: REPORT_TTL_MS,
+    latestReportsOnly: true,
     withMeta: true,
     keepPdfRows: false,
     publishReports(docs) {

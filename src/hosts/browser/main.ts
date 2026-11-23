@@ -72,6 +72,7 @@ const host: PlannerHost = {
     ),
   user: () => "",
   reportTtlMs: null,
+  latestReportsOnly: false,
   withMeta: false,
   keepPdfRows: true,
   clearConfirm: null,

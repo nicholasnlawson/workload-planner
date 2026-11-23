@@ -17,7 +17,7 @@ export function parseCsv(text: string): string[][] {
       if (c !== '"') field += c;
       else if (s[i + 1] === '"') field += s[++i];
       else quoted = false;
-    } else if (c === '"') quoted = true;
+    } else if (c === '"' && field === "") quoted = true;
     else if (c === ",") {
       row.push(field);
       field = "";
@@ -33,6 +33,10 @@ export function parseCsv(text: string): string[][] {
   if (field || row.length) rows.push([...row, field]);
   return rows.filter((r) => r.some((f) => f.trim()));
 }
+
+// A Seq or Parts value: a whole number, otherwise NaN (Number("") would be 0)
+const whole = (v: string | undefined): number =>
+  /^\d+$/.test((v ?? "").trim()) ? Number(v) : NaN;
 
 export interface PulledList {
   kind: ListKind;
@@ -70,16 +74,16 @@ export function listsFromCsv(text: string): PulledList[] {
     const g = groups.get(kind) as string[][];
     const name = LISTS[kind].title;
     const again = `Save the ${name} again in the app, then download the CSV again.`;
-    const total = Number(g[0][parts]);
+    const total = whole(g[0][parts]);
     if (
       !Number.isInteger(total) ||
       total < 1 ||
-      g.some((r) => Number(r[parts]) !== total)
+      g.some((r) => whole(r[parts]) !== total)
     )
       throw new Error(`The ${name} has inconsistent Parts values. ${again}`);
     const chunks: (string | undefined)[] = Array(total).fill(undefined);
     for (const r of g) {
-      const i = Number(r[seq]);
+      const i = whole(r[seq]);
       if (!Number.isInteger(i) || i < 0 || i >= total)
         throw new Error(
           `The ${name} has a bad Seq value ("${r[seq]}"). ${again}`,

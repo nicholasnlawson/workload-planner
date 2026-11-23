@@ -185,6 +185,7 @@ Click **Save ward directory**, **Save critical medicines**, **Save high-risk con
 
 - **Loading a report shares it.** Everyone who opens the app sees the same reports, whoever uploaded them, so only one person needs to load them each day. The status box shows who uploaded each report and when.
 - **Reports are permanently deleted 12 hours after upload.** Load the day's reports in the morning; there is no need to clear them afterwards, and yesterday's reports won't be there today.
+- **Only the latest reports are used.** The table uses the most recent upload of each report type (ward list, ward list with history, unreviewed list). To update the numbers during the day, just upload the new reports – the earlier ones are ignored.
 - **Refresh** picks up anything a colleague has uploaded or saved since you opened the app. The app also refreshes itself every 5 minutes.
 - **Clear reports (for everyone)** deletes ALL the shared reports immediately and permanently, for the whole team – you'll be asked to confirm. Use it if the wrong reports were uploaded. **[Browser]** Clear reports only clears your own screen and doesn't ask.
 - Reports are stored in the team's SharePoint site while in use. They contain patient details, so only share the app with the pharmacy team.

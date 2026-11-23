@@ -20,7 +20,8 @@ export const newBrowserTarget: TargetFactory = {
     // A copy, so nothing can write into dist
     const dir = await mkdtemp(join(tmpdir(), "wp-new-browser-"));
     await cp(BROWSER_DIST, dir, { recursive: true });
-    // The frozen lists, not the copies of data/ the build put in dist
+    // The frozen lists the goldens were captured with, not the copies of
+    // data/ the build put in dist; the ward directory is then replaced below
     for (const f of LIST_FILE_NAMES)
       await copyFile(join(LISTS_DIR, f), join(dir, f));
     // The ward directory being compared (see withLegacySurgical)

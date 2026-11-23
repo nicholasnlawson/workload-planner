@@ -754,6 +754,24 @@
   .wp-root table.det td {
     border-color: #000;
   }
+  /* Power App: only the copy of the ward lists (see printCopy) is printed,
+     and the app's full-window layout mustn't cut it off after one page */
+  html.wp-printing body > :not(.wp-print-copy) {
+    display: none !important;
+  }
+  html.wp-printing,
+  html.wp-printing body {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    position: static !important;
+    background: #fff !important;
+  }
+}
+@media screen {
+  .wp-root.wp-print-copy {
+    display: none;
+  }
 }
 /* --- Power Apps code component additions --- */
 /* The planner fills the control and scrolls inside it */

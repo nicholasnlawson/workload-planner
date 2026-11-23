@@ -20,6 +20,7 @@ import {
   editOf,
   esc,
   LIST_KINDS,
+  latestOfEachKind,
   layoutName,
   loadList,
   localColumnsKey,
@@ -149,9 +150,10 @@ export function mountPlanner(root: HTMLElement, host: PlannerHost): PlannerApi {
   const liveReports = () => {
     const ttl = host.reportTtlMs;
     const cutoff = ttl == null ? -Infinity : Date.now() - ttl;
-    return [...shared, ...pending]
+    const live = [...shared, ...pending]
       .filter((r) => r.at > cutoff)
       .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+    return host.latestReportsOnly ? latestOfEachKind(live) : live;
   };
   let builtFrom = "";
   function rebuild() {
@@ -428,9 +430,10 @@ export function mountPlanner(root: HTMLElement, host: PlannerHost): PlannerApi {
   // Prints either a single ward (when its Print button is clicked) or
   // every ward in the selected directorate ("Print all ward lists").
   // In the page: temporarily expanding the ward lists being printed and
-  // restoring them afterwards. In a frame: the ward lists are copied into
-  // a hidden frame with the planner's styles and printed from there, so
-  // the rest of a Power App isn't printed too.
+  // restoring them afterwards. As a copy: the ward lists are copied to the
+  // end of the document body and the print styles hide everything else, so
+  // the rest of a Power App isn't printed too. The copy needs
+  // data-page="planner", or the page-switching rules hide it.
   function printInPage(code: string | null) {
     root.dataset.print = code || "all";
     const wards = [
@@ -446,46 +449,37 @@ export function mountPlanner(root: HTMLElement, host: PlannerHost): PlannerApi {
     wards.forEach((el, i) => (el.open = wasOpen[i]));
     delete root.dataset.print;
   }
-  function printInFrame(code: string | null) {
-    const css = [...document.styleSheets]
-      .flatMap((sh) => {
-        try {
-          return [...sh.cssRules];
-        } catch (_) {
-          return [];
-        }
-      })
-      .map((r) => r.cssText)
-      .filter((t) => t.includes("wp-root"))
-      .join("\n");
-    const wards = [...root.querySelectorAll<HTMLDetailsElement>(".detail-ward")]
-      .filter((el) => !code || el.dataset.ward === code)
-      .map((el) => {
+  function printCopy(code: string | null) {
+    const html = document.documentElement;
+    const done = () => {
+      html.classList.remove("wp-printing");
+      document.querySelectorAll(".wp-print-copy").forEach((el) => el.remove());
+    };
+    done();
+    const section = document.createElement("section");
+    section.id = "details";
+    section.className = $("details").className;
+    for (const el of root.querySelectorAll<HTMLDetailsElement>(".detail-ward"))
+      if (!code || el.dataset.ward === code) {
         const c = el.cloneNode(true) as HTMLDetailsElement;
         c.open = true;
         c.classList.add("printing");
-        return c.outerHTML;
-      })
-      .join("");
-    const notes = $("details").classList.contains("notes") ? " notes" : "";
-    const frame = document.createElement("iframe");
-    frame.style.cssText =
-      "position:fixed;right:0;bottom:0;width:0;height:0;border:0;";
-    document.body.appendChild(frame);
-    const doc = frame.contentDocument as Document;
-    doc.open();
-    doc.write(
-      `<!doctype html><html><head><meta charset="utf-8"><title>Ward lists</title><style>${css}\nbody{margin:0;background:#fff}</style></head>` +
-        `<body><div class="wp-root" data-print="${esc(code || "all")}"><main><section id="details" class="card${notes}">${wards}</section></main></div></body></html>`,
-    );
-    doc.close();
-    const w = frame.contentWindow as Window;
-    w.focus();
-    w.print();
-    setTimeout(() => frame.remove(), 1000);
+        section.appendChild(c);
+      }
+    const copy = document.createElement("div");
+    copy.className = "wp-root wp-print-copy";
+    copy.dataset.page = "planner";
+    copy.dataset.print = code || "all";
+    copy.appendChild(document.createElement("main")).appendChild(section);
+    document.body.appendChild(copy);
+    html.classList.add("wp-printing");
+    // Teams may show the print dialog without waiting, so the copy is only
+    // removed once printing has finished (or when printing again)
+    window.addEventListener("afterprint", done, { once: true });
+    window.print();
   }
   const printDetails = (code: string | null) =>
-    host.printMode === "frame" ? printInFrame(code) : printInPage(code);
+    host.printMode === "copy" ? printCopy(code) : printInPage(code);
   $("printAll").addEventListener("click", () => printDetails(null));
   $("detailWrap").addEventListener("click", (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>(

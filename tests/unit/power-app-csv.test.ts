@@ -25,6 +25,10 @@ describe("parseCsv", () => {
       ['x, "y"', "1\n2"],
     ]);
   });
+
+  it("keeps a quote in the middle of an unquoted value as it is", () => {
+    expect(parseCsv('a"b,c\r\n')).toEqual([['a"b', "c"]]);
+  });
 });
 
 describe("listsFromCsv", () => {
@@ -53,6 +57,19 @@ describe("listsFromCsv", () => {
     const rows = configRows("crit", "x".repeat(70000));
     expect(() => listsFromCsv(csv(rows.slice(1)))).toThrow(/Part 0 .* missing/);
     expect(() => listsFromCsv(csv([...rows, rows[0]]))).toThrow(/saved twice/);
+  });
+
+  it("refuses a blank or non-whole-number Seq or Parts", () => {
+    const [row] = configRows("surg", JSON.stringify(surgeons));
+    for (const bad of [
+      { Seq: "" },
+      { Seq: "0.5" },
+      { Parts: "" },
+      { Parts: "1x" },
+    ])
+      expect(() => listsFromCsv(csv([{ ...row, ...bad }]))).toThrow(
+        /bad Seq|Parts/,
+      );
   });
 
   it("refuses a cut-short list and the wrong export", () => {

@@ -44,7 +44,10 @@ export function joinChunks(
   }
   const items: { key: string; text: string; rows: Row[] }[] = [],
     incomplete: { key: string; rows: Row[] }[] = [];
-  for (const [key, g] of groups) {
+  for (const [key, all] of groups) {
+    // A chunk saved twice (the host app handling a request again) is used
+    // once, or the report would be read twice and every count doubled
+    const g = [...new Map(all.map((r) => [Number(r.Seq), r])).values()];
     g.sort((a, b) => Number(a.Seq) - Number(b.Seq));
     const parts = Number(g[0].Parts) || g.length;
     const seqs = new Set(g.map((r) => Number(r.Seq)));

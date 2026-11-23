@@ -265,6 +265,20 @@ export async function readReportFiles(
   return { docs, warnings };
 }
 
+// The most recent upload of each kind of report (ward list, ward list with
+// history, review list), so reports uploaded earlier the same day aren't
+// used once newer ones are in. docs are in upload (key) order.
+export function latestOfEachKind(docs: ReportDoc[]): ReportDoc[] {
+  const latest = new Map<string, ReportDoc>();
+  for (const d of docs)
+    latest.set(
+      d.kind !== "ward" ? "review" : isHxWardList(d.text) ? "hx" : "ward",
+      d,
+    );
+  const keep = new Set(latest.values());
+  return docs.filter((d) => keep.has(d));
+}
+
 // Review list rows of a stored report
 const docPages = (d: ReportDoc): Page[] =>
   d.kind === "review" ? (d.pages ?? unpackPages(d.text)) : textPages(d.text);

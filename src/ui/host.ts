@@ -17,9 +17,9 @@ export interface PlannerHost {
   pdfjs: PdfJsLike | null;
   // Where dropped files are accepted: the whole document, or just the planner
   dropTarget: "document" | "root";
-  // page: print the page itself; frame: print a copy in a hidden frame
-  // (so the rest of a Power App isn't printed too)
-  printMode: "page" | "frame";
+  // page: print the page itself; copy: print a copy added to the document
+  // body, hiding everything else (so the rest of a Power App isn't printed)
+  printMode: "page" | "copy";
   // Page to show first, and a callback when the page changes
   initialPage: string;
   onPage?(page: string): void;
@@ -27,6 +27,8 @@ export interface PlannerHost {
   user(): string;
   // Reports older than this are dropped (null: kept until cleared)
   reportTtlMs: number | null;
+  // Use only the most recent upload of each kind of report
+  latestReportsOnly: boolean;
   // Whether loaded files link back to their report (to show who uploaded it)
   withMeta: boolean;
   // Keep review list PDF rows in memory instead of re-reading the saved JSON
