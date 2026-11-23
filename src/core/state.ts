@@ -24,6 +24,8 @@ export function createState(): State {
     hxWards: new Map(),
     files: [],
     warnings: [],
+    problems: [],
+    notUsed: [],
     edits: {},
     noRecords: 0,
     hxNoRecords: 0,
@@ -34,13 +36,15 @@ export function createState(): State {
 }
 
 // Forgets the loaded reports (the lists and typed-in boxes are kept)
-export function resetReports(s: State, warnings: string[] = []): void {
+export function resetReports(s: State, problems: string[] = []): void {
   Object.assign(s, {
     wards: new Map(),
     reviews: new Map(),
     hxWards: new Map(),
     files: [],
-    warnings,
+    warnings: [],
+    problems,
+    notUsed: [],
     noRecords: 0,
     hxNoRecords: 0,
   });

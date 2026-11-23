@@ -146,3 +146,13 @@ The refactor keeps behaviour identical except:
    SharePoint rows were saved twice is read once (it used to be read twice,
    doubling every count). Printing puts a copy of the ward lists in the
    app's own page instead of a separate frame, which printed blank.
+9. Both versions: reports that can't be read or used are explained in a red,
+   collapsed "Errors" list above the Logs (instead of in the Check list): files that aren't
+   reports (with the headings that were missing, or "no readable text" for
+   scanned PDFs), files over 20 MB and other file types (previously skipped
+   silently), review lists whose column headings weren't found (previously
+   dropped silently), review lists and ward lists with history not used
+   because they weren't run within 1 hr of the ward list, review lists whose
+   locations match no ward, and unexpected errors while loading. The drop
+   box says "Reading N files…" while files are read. In the Power App, the
+   Logs list earlier uploads replaced by newer ones.

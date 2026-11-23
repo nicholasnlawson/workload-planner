@@ -141,7 +141,12 @@ export function addReviewList(
     ...s.wards.keys(),
     ...s.directory.map((d) => d.ward),
   ]);
-  if (!r.isReview) return;
+  if (!r.isReview) {
+    s.problems.push(
+      `"${f.name}" looks like a Review List, but its column headings (Location, Medication) weren't found, so no unreviewed items were read.`,
+    );
+    return;
+  }
   const file: LoadedFile = {
     name: f.name,
     wards: r.wards,
@@ -176,6 +181,22 @@ export interface FileLike {
 }
 
 const SKIP_EXT = /\.(html?|xlsx?|docx?|png|jpe?g|gif|zip|js|css)$/i;
+const SKIP_NAME = /^(~\$|thumbs\.db$|desktop\.ini$)/i;
+const MAX_BYTES = 20e6;
+
+// Why a file wasn't read as a report (no patient data: names and headings only)
+function notReportReason(name: string, text: string, pdf: boolean): string {
+  if (!text.trim())
+    return `"${name}" has no readable text${pdf ? " (it may be a scanned or printed-to-image copy)" : ""}. Save the report from the EMR again (as a PDF) and upload that.`;
+  const missing = [
+    ["Location", /Location/],
+    ["Medication", /Medication/],
+    ["Px Date", /Px\s+Date/],
+  ]
+    .filter(([, re]) => !(re as RegExp).test(text))
+    .map(([h]) => `"${h as string}"`);
+  return `"${name}" isn't recognised as a Ward List or Review List report: it has no "Pharmacy - Ward List" title, and the Review List heading${missing.length > 1 ? "s" : ""} ${missing.join(", ")} ${missing.length > 1 ? "weren't" : "wasn't"} found. Check it is the right report, saved straight from the EMR.`;
+}
 
 // Report keys sort in upload order: time, then position in the upload
 export const newKey = (i: number, now: number = Date.now()): string =>
@@ -196,7 +217,7 @@ export async function readReportFiles(
   const now = opts.now || Date.now;
   const docs: ReportDoc[] = [],
     warnings: string[] = [],
-    unknown: string[] = [];
+    other: string[] = [];
   const report = (
     name: string,
     kind: ReportDoc["kind"],
@@ -215,8 +236,18 @@ export async function readReportFiles(
     });
   };
   for (const f of files) {
-    if (f.name.startsWith(".") || SKIP_EXT.test(f.name) || f.size > 20e6)
+    if (
+      f.name.startsWith(".") ||
+      SKIP_EXT.test(f.name) ||
+      SKIP_NAME.test(f.name)
+    )
       continue;
+    if (f.size > MAX_BYTES) {
+      warnings.push(
+        `"${f.name}" wasn't read: it is ${(f.size / 1e6).toFixed(1)} MB (the limit is ${MAX_BYTES / 1e6} MB).`,
+      );
+      continue;
+    }
     if (/\.pdf$/i.test(f.name)) {
       if (!opts.pdfjs) {
         warnings.push(
@@ -240,7 +271,7 @@ export async function readReportFiles(
       if (RE_WARDLIST.test(plain)) report(f.name, "ward", pagesToText(pages));
       else if (isReviewText(plain))
         report(f.name, "review", packPages(pages), pages);
-      else unknown.push(f.name);
+      else warnings.push(notReportReason(f.name, plain, true));
       continue;
     }
     if (/\.(csv|json)$/i.test(f.name)) continue;
@@ -256,11 +287,13 @@ export async function readReportFiles(
     }
     if (RE_WARDLIST.test(text)) report(f.name, "ward", text);
     else if (isReviewText(text)) report(f.name, "reviewText", text);
-    else if (/\.txt$/i.test(f.name)) unknown.push(f.name);
+    else if (/\.txt$/i.test(f.name))
+      warnings.push(notReportReason(f.name, text, false));
+    else other.push(f.name);
   }
-  if (unknown.length)
+  if (other.length)
     warnings.push(
-      `Ignored ${unknown.map((n) => `"${n}"`).join(", ")}: not a Pharmacy Ward List or Review List report.`,
+      `Not read: ${other.map((n) => `"${n}"`).join(", ")}. Only PDF or text (.txt) report files can be loaded.`,
     );
   return { docs, warnings };
 }
@@ -285,16 +318,23 @@ const docPages = (d: ReportDoc): Page[] =>
 
 // Rebuilds all the loaded-report state from the given reports (in key
 // order): ward lists first, then review lists. Typed-in boxes (edits,
-// staff) and the lists are kept. warnings start the Check list. meta
-// (whether each loaded file links back to its ReportDoc) is set by the
-// Power App, which shows who uploaded each report.
+// staff) and the lists are kept. problems (files that couldn't be read)
+// are shown above the Logs. meta (whether each loaded file links back to
+// its ReportDoc) is set by the Power App, which shows who uploaded each
+// report. latestOnly: use only the latest upload of each kind of report.
 export function rebuildReports(
   s: State,
   docs: ReportDoc[],
-  warnings: string[],
+  problems: string[],
   withMeta: boolean,
+  latestOnly = false,
 ): void {
-  resetReports(s, [...warnings]);
+  resetReports(s, [...problems]);
+  if (latestOnly) {
+    const used = latestOfEachKind(docs);
+    s.notUsed = docs.filter((d) => !used.includes(d));
+    docs = used;
+  }
   const reviews: ReportDoc[] = [];
   for (const r of docs) {
     try {
@@ -302,7 +342,7 @@ export function rebuildReports(
         addWardList(s, r.text, r.name, withMeta ? r : undefined);
       else reviews.push(r);
     } catch (err) {
-      s.warnings.push(
+      s.problems.push(
         `Could not read "${r.name}" (${(err as Error).message}).`,
       );
     }
@@ -311,7 +351,7 @@ export function rebuildReports(
     try {
       addReviewList(s, docPages(r), { name: r.name }, withMeta ? r : undefined);
     } catch (err) {
-      s.warnings.push(
+      s.problems.push(
         `Could not read "${r.name}" (${(err as Error).message}).`,
       );
     }

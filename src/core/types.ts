@@ -212,6 +212,12 @@ export interface State {
   hxWards: Map<string, Ward>;
   files: LoadedFile[];
   warnings: string[];
+  // Reports that couldn't be read or used, shown above the Logs so they
+  // aren't missed
+  problems: string[];
+  // Earlier uploads left out because a newer report of the same kind was
+  // uploaded (Power App)
+  notUsed: ReportDoc[];
   edits: Record<string, WardEdit>;
   noRecords: number;
   hxNoRecords: number;

@@ -10,7 +10,7 @@
 import { matchReviews } from "./details";
 import { isStale, noRecordPages, staleWarning } from "./reports";
 import type { ListKind, LoadedFile, State } from "./types";
-import { esc } from "./util";
+import { esc, fmtDateTime } from "./util";
 import { combined, dirEntry, findsBoarders, wardStats } from "./wards";
 
 // The parts of the status box that depend on where the planner runs
@@ -32,6 +32,7 @@ export function buildStatus(
   s: State,
   text: StatusText,
   logsOpen: boolean,
+  errorsOpen = false,
 ): string {
   const out: string[] = [];
   out.push(
@@ -82,6 +83,17 @@ export function buildStatus(
         "</ul>",
     );
   }
+  if (s.notUsed.length)
+    out.push(
+      "<div>Not used (a newer report of the same kind was uploaded):</div><ul>" +
+        s.notUsed
+          .map(
+            (d) =>
+              `<li>${esc(d.name)}${d.by ? ` (uploaded by ${esc(d.by)} ${fmtDateTime(new Date(d.at))})` : ""}</li>`,
+          )
+          .join("") +
+        "</ul>",
+    );
   const warns = [
     ...s.warnings,
     ...(s.critProblems || []).map((p) => `${text.problemPrefix("crit")}${p}`),
@@ -168,8 +180,19 @@ export function buildStatus(
         "</ul>",
     );
   // Everything goes in a collapsed "Logs" list; a missing or broken
-  // data file is also shown outside it so it can't be missed
+  // data file, and reports that couldn't be read or used, are also shown
+  // outside it so they can't be missed
   const errs = out.filter((x) => x.startsWith('<div class="err">'));
+  const problems = [...s.problems, ...unusedReports(s)];
+  const top = [...errs];
+  // A collapsed "Errors" list (like the Logs), so many problems don't
+  // fill the screen
+  if (problems.length)
+    top.push(
+      `<details id="errors" class="err"${errorsOpen ? " open" : ""}><summary>Errors &ndash; ${problems.length} problem${problems.length === 1 ? "" : "s"} with the reports (some couldn\u2019t be used)</summary><ul class="logs-body">` +
+        problems.map((x) => `<li>${esc(x)}</li>`).join("") +
+        "</ul></details>",
+    );
   const n = s.files.length;
   const summary = [
     `${n} report${n === 1 ? "" : "s"} loaded`,
@@ -185,7 +208,42 @@ export function buildStatus(
       : []),
   ].join(", ");
   return (
-    errs.join("") +
+    top.join("") +
     `<details id="logs"${logsOpen ? " open" : ""}><summary>Logs &ndash; ${summary}</summary><div class="logs-body">${out.join("")}</div></details>`
   );
+}
+
+// Review lists and ward lists with history loaded but not used for some of
+// their wards because they weren't run within 1 hr of the ward list (one
+// line per file; the Check list has the details for each ward)
+function unusedReports(s: State): string[] {
+  const out: string[] = [];
+  for (const f of s.files) {
+    const map =
+      f.kind === "review list"
+        ? s.reviews
+        : f.kind === "ward list with history"
+          ? s.hxWards
+          : null;
+    if (!map) continue;
+    const stale = f.wards.filter((c) => {
+      const e = map.get(c);
+      return e && e.file === f.name && s.wards.has(c) && isStale(s, c, e);
+    });
+    if (!stale.length) continue;
+    const run = (map.get(stale[0]) as { reportDate?: Date | null }).reportDate;
+    out.push(
+      `"${f.name}" (${f.kind}, run ${fmtDateTime(run)}) wasn't used for ${stale.length} of its ${f.wards.length} ward${f.wards.length === 1 ? "" : "s"}: it wasn't run within 1 hr of their ward list. Upload a ward list and ${f.kind} run at about the same time.`,
+    );
+  }
+  for (const f of s.files)
+    if (
+      f.kind === "review list" &&
+      f.wards.length &&
+      !f.wards.some((c) => s.wards.has(c) || dirEntry(s, c))
+    )
+      out.push(
+        `"${f.name}": its locations (${f.wards.join(", ")}) don't match any ward in the Ward directory or the loaded ward lists, so its items aren't counted for any ward.`,
+      );
+  return out;
 }

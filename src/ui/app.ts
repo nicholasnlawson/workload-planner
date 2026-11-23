@@ -20,7 +20,6 @@ import {
   editOf,
   esc,
   LIST_KINDS,
-  latestOfEachKind,
   layoutName,
   loadList,
   localColumnsKey,
@@ -89,18 +88,26 @@ export function mountPlanner(root: HTMLElement, host: PlannerHost): PlannerApi {
   // =====================================================================
   // UPDATING THE SCREEN (STATUS BOX, DROP-DOWN, AND TABLES)
   // =====================================================================
-  // Whether the Logs list is expanded (kept open across re-renders)
-  let logsOpen = false;
+  // Whether the Logs and Errors lists are expanded (kept open across
+  // re-renders)
+  let logsOpen = false,
+    errorsOpen = false;
   $("status").addEventListener(
     "toggle",
     (e) => {
       const t = e.target as HTMLDetailsElement;
       if (t.id === "logs") logsOpen = t.open;
+      if (t.id === "errors") errorsOpen = t.open;
     },
     true,
   );
   const renderStatus = () =>
-    ($("status").innerHTML = buildStatus(state, host.status, logsOpen));
+    ($("status").innerHTML = buildStatus(
+      state,
+      host.status,
+      logsOpen,
+      errorsOpen,
+    ));
 
   function renderDirSelect() {
     const prev = dirSel.value;
@@ -150,10 +157,9 @@ export function mountPlanner(root: HTMLElement, host: PlannerHost): PlannerApi {
   const liveReports = () => {
     const ttl = host.reportTtlMs;
     const cutoff = ttl == null ? -Infinity : Date.now() - ttl;
-    const live = [...shared, ...pending]
+    return [...shared, ...pending]
       .filter((r) => r.at > cutoff)
       .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
-    return host.latestReportsOnly ? latestOfEachKind(live) : live;
   };
   let builtFrom = "";
   function rebuild() {
@@ -164,6 +170,7 @@ export function mountPlanner(root: HTMLElement, host: PlannerHost): PlannerApi {
       reports,
       [...sharedProblems, ...uploadWarnings],
       host.withMeta,
+      host.latestReportsOnly,
     );
     render();
   }
@@ -180,23 +187,35 @@ export function mountPlanner(root: HTMLElement, host: PlannerHost): PlannerApi {
             rebuild();
         }, 60 * 1000);
 
-  // Main entry point when the user drops or selects files/folders
+  // Main entry point when the user drops or selects files/folders. The
+  // drop box says the files are being read (large PDFs take a few
+  // seconds), and anything that goes wrong is shown above the Logs.
   async function handleFiles(files: FileLike[]) {
-    const { docs, warnings } = await readReportFiles(files, {
-      pdfjs: host.pdfjs,
-      user: host.user(),
-    });
-    uploadWarnings = warnings;
-    if (docs.length) {
-      pending.push(
-        ...docs.map((d) => {
-          if (host.keepPdfRows) return d;
-          const copy = { ...d };
-          delete copy.pages;
-          return copy;
-        }),
-      );
-      host.publishReports?.(docs);
+    const dropText = drop.textContent;
+    drop.textContent = `Reading ${files.length} file${files.length === 1 ? "" : "s"}\u2026`;
+    try {
+      const { docs, warnings } = await readReportFiles(files, {
+        pdfjs: host.pdfjs,
+        user: host.user(),
+      });
+      uploadWarnings = warnings;
+      if (docs.length) {
+        pending.push(
+          ...docs.map((d) => {
+            if (host.keepPdfRows) return d;
+            const copy = { ...d };
+            delete copy.pages;
+            return copy;
+          }),
+        );
+        host.publishReports?.(docs);
+      }
+    } catch (err) {
+      uploadWarnings = [
+        `Something went wrong loading ${files.map((f) => `"${f.name}"`).join(", ")} (${(err as Error).message}). Try again; if it keeps happening, send this message to whoever looks after the planner.`,
+      ];
+    } finally {
+      drop.textContent = dropText;
     }
     rebuild();
   }
