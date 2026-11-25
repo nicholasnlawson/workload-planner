@@ -31,6 +31,13 @@ const SURGICAL =
 //    table's key when a directorate's time cut-offs aren't the built-in ones
 const DIR_SETTINGS =
   /<button type="button" data-page="settings">[^<]*<\/button>|<section id="dsetPage"[\s\S]*?<\/section>|<dialog id="dsetColDialog">[\s\S]*?<\/dialog>|<dialog id="dsetStaffDialog">[\s\S]*?<\/dialog>| ?<span id="cutoffNote">[\s\S]*?<\/span>/g;
+// 5. The table's key and the notes on each editor page are collapsed
+//    drop-downs, set out one point per line (the key is reworded)
+const KEY_NEW = /<details class="key">[\s\S]*?<\/details>/g;
+const KEY_OLD =
+  /<p class="legend"> (?:<b>Hx\.<\/b>|Medicines flagged as|Conditions flagged as|Sets each ward's|Surgeons and the)[\s\S]*?<\/p>/g;
+const oldKeys = (html: string) => html.replace(KEY_OLD, "<KEY>");
+
 export const withoutDirSettings = (html: string): string =>
   html.replace(
     /<div class="(?:ok|warn)">(?:Directorate settings:|No directorate settings loaded\.)[\s\S]*?<\/div>/,
@@ -44,6 +51,7 @@ const withoutNew = (html: string | undefined, target: string) =>
     withoutDirSettings(squash(html))
       .replace(SURGICAL, "")
       .replace(DIR_SETTINGS, "")
+      .replace(KEY_NEW, "<KEY>")
       .replace(target === "new-browser" ? ASK_DIALOG : /(?!)/g, ""),
   );
 
@@ -56,7 +64,7 @@ export function acceptedDifference(
 ): boolean {
   if (RAW_ONLY.test(d.path)) return true;
   if (d.path === ".markup")
-    return withoutNew(got.markup, target) === squash(want.markup);
+    return withoutNew(got.markup, target) === oldKeys(squash(want.markup));
   if (d.path === ".editors.dirEdit")
     return (
       withoutNew(got.editors?.dirEdit, target) === squash(want.editors?.dirEdit)

@@ -44,20 +44,16 @@ export const buildTemplate = (t: TemplateText): string => `<header>
   -->
   <section id="dirPage" class="card" data-page="directory">
     <h2>Ward directory</h2>
-    <p class="legend">
-      Sets each ward's display name, specialty and directorate, the order of
-      the workload table and the ward codes copied for EMR reports. The
-      <b>Ward code</b> must match the code printed on the reports exactly
-      (e.g. <b>EAU:1-3</b>). Use the arrows to change the order. Wards split
-      across several reports can be shown as one: give each part the same
-      <b>Part of</b> name (e.g. <b>EAU</b> for EAU-SR, EAU:1-3 and EAU:4-6;
-      capitals and spacing don't matter) and their patients and unreviewed
-      items are combined under that name, in the position of the first part.
-      Leave it blank for a ward that stands alone. Tick <b>Surgical ward</b>
-      for wards where medical boarders should be found (patients whose
-      consultant isn't on the Surgeon mnemonics list). Changes take effect for
-      everyone ${t.savedAs.dir}
-    </p>
+    <details class="key">
+      <summary>Notes on the ward directory</summary>
+      <div class="legend">
+      Sets each ward's display name, specialty and directorate, the order of the workload table and the ward codes copied for EMR reports.<br>
+      The <b>Ward code</b> must match the code printed on the reports exactly (e.g. <b>EAU:1-3</b>). Use the arrows to change the order.<br>
+      Wards split across several reports can be shown as one: give each part the same <b>Part of</b> name (e.g. <b>EAU</b> for EAU-SR, EAU:1-3 and EAU:4-6; capitals and spacing don't matter) and their patients and unreviewed items are combined under that name, in the position of the first part. Leave it blank for a ward that stands alone.<br>
+      Tick <b>Surgical ward</b> for wards where medical boarders should be found (patients whose consultant isn't on the Surgeon mnemonics list).<br>
+      Changes take effect for everyone ${t.savedAs.dir}
+      </div>
+    </details>
     <div class="btns ed-bar">
       <button type="button" class="btn" data-ed-add="dir">Add ward</button>
       <button type="button" class="btn primary" data-ed-save="dir">
@@ -82,18 +78,17 @@ export const buildTemplate = (t: TemplateText): string => `<header>
   -->
   <section id="medPage" class="card" data-page="medicines">
     <h2>Critical medicines</h2>
-    <p class="legend">
-      Medicines flagged as <b>CRITICAL MEDS</b> for Hx patients. Names and
-      aliases (e.g. brand names) are matched as whole words, in any case, in
-      the review list drug name. Separate aliases with commas.
-      <b>Exceptions</b> stop a matching prescription being flagged, e.g.
-      Enoxaparin with <i>Dose is at or below</i> <b>40 MG</b>. The
-      <i>drug name</i> is the review list's drug name column; the
-      <i>full prescription</i> adds the dose, directions and type (SCH, PRN,
-      ONCE). Words are matched as whole words, any case; separate several
-      with commas (any one of them counts). The list is sorted A&ndash;Z
-      when saved. Changes take effect for everyone ${t.savedAs.crit}
-    </p>
+    <details class="key">
+      <summary>Notes on critical medicines</summary>
+      <div class="legend">
+      Medicines flagged as <b>CRITICAL MEDS</b> for Hx patients.<br>
+      Names and aliases (e.g. brand names) are matched as whole words, in any case, in the review list drug name. Separate aliases with commas.<br>
+      <b>Exceptions</b> stop a matching prescription being flagged, e.g. Enoxaparin with <i>Dose is at or below</i> <b>40 MG</b>.<br>
+      The <i>drug name</i> is the review list's drug name column; the <i>full prescription</i> adds the dose, directions and type (SCH, PRN, ONCE).<br>
+      Words are matched as whole words, any case; separate several with commas (any one of them counts).<br>
+      The list is sorted A&ndash;Z when saved. Changes take effect for everyone ${t.savedAs.crit}
+      </div>
+    </details>
     <div class="btns ed-bar">
       <input
         type="search"
@@ -128,24 +123,17 @@ export const buildTemplate = (t: TemplateText): string => `<header>
   -->
   <section id="condPage" class="card" data-page="conditions">
     <h2>High-risk conditions</h2>
-    <p class="legend">
-      Conditions flagged as <b>HIGH-RISK CONDITIONS</b> for Hx patients when
-      a <b>ward list with history</b> is loaded. Each line of the patient's
-      past medical history is checked for the name and aliases (other names,
-      abbreviations, or medicines that point to the condition). Separate
-      aliases with commas. Matching ignores capitals, punctuation,
-      apostrophes and plural "s" (<i>Parkinson's</i> = <i>parkinsons</i>),
-      and allows for one typing mistake in words of 6 or more letters (two
-      for 9 or more) if the first letter is right; those matches are shown
-      with a <b>?</b> so they can be checked. Short words, abbreviations and
-      numbers must match exactly, so avoid aliases that are also everyday
-      words or have another meaning (e.g. <i>MS</i>, <i>PD</i>, <i>MG</i>).
-      <b>Exceptions</b> stop a condition being flagged when the history line
-      it was found on contains (or doesn't contain) certain words, e.g.
-      Epilepsy with <i>History line contains</i> <b>family history</b>. The
-      list is sorted A&ndash;Z when saved. Changes take effect for everyone
-      ${t.savedAs.cond}
-    </p>
+    <details class="key">
+      <summary>Notes on high-risk conditions</summary>
+      <div class="legend">
+      Conditions flagged as <b>HIGH-RISK CONDITIONS</b> for Hx patients when a <b>ward list with history</b> is loaded.<br>
+      Each line of the patient's past medical history is checked for the name and aliases (other names, abbreviations, or medicines that point to the condition). Separate aliases with commas.<br>
+      Matching ignores capitals, punctuation, apostrophes and plural "s" (<i>Parkinson's</i> = <i>parkinsons</i>), and allows for one typing mistake in words of 6 or more letters (two for 9 or more) if the first letter is right; those matches are shown with a <b>?</b> so they can be checked.<br>
+      Short words, abbreviations and numbers must match exactly, so avoid aliases that are also everyday words or have another meaning (e.g. <i>MS</i>, <i>PD</i>, <i>MG</i>).<br>
+      <b>Exceptions</b> stop a condition being flagged when the history line it was found on contains (or doesn't contain) certain words, e.g. Epilepsy with <i>History line contains</i> <b>family history</b>.<br>
+      The list is sorted A&ndash;Z when saved. Changes take effect for everyone ${t.savedAs.cond}
+      </div>
+    </details>
     <div class="btns ed-bar">
       <input
         type="search"
@@ -180,17 +168,16 @@ export const buildTemplate = (t: TemplateText): string => `<header>
   -->
   <section id="surgPage" class="card" data-page="surgeons">
     <h2>Surgeon mnemonics</h2>
-    <p class="legend">
-      Surgeons and the <b>mnemonic</b> printed in the Consultant column of
-      the ward list (e.g. <b>JATJ</b> for Mr Jignesh Jatania). On wards in
-      the <b>Surgery</b> directorate, any patient whose consultant mnemonic
-      is not on this list is counted as a <b>medical boarder</b>, and their
-      bed is listed in the <b>Boarders</b> column. Mnemonics must match the
-      ward list exactly (capitals don't matter). Click a column heading to
-      sort the list by it (names sort without Mr, Miss, Dr etc.; click again
-      to reverse). The saved file is always sorted by specialty, then name.
+    <details class="key">
+      <summary>Notes on surgeon mnemonics</summary>
+      <div class="legend">
+      Surgeons and the <b>mnemonic</b> printed in the Consultant column of the ward list (e.g. <b>JATJ</b> for Mr Jignesh Jatania).<br>
+      On wards in the <b>Surgery</b> directorate, any patient whose consultant mnemonic is not on this list is counted as a <b>medical boarder</b>, and their bed is listed in the <b>Boarders</b> column.<br>
+      Mnemonics must match the ward list exactly (capitals don't matter).<br>
+      Click a column heading to sort the list by it (names sort without Mr, Miss, Dr etc.; click again to reverse). The saved file is always sorted by specialty, then name.<br>
       Changes take effect for everyone ${t.savedAs.surg}
-    </p>
+      </div>
+    </details>
     <div class="btns ed-bar">
       <input
         type="search"
@@ -221,31 +208,20 @@ export const buildTemplate = (t: TemplateText): string => `<header>
   -->
   <section id="dsetPage" class="card" data-page="settings">
     <h2>Directorate settings</h2>
-    <p class="legend">
-      Sets each directorate's <b>default columns</b> in the workload table and
-      the <b>time cut-offs</b> its columns use. The <b>Default</b> row is used
-      for every directorate without a row of its own, for any box left blank
-      in a directorate's row, and for <b>All loaded wards</b> and <b>Not in
-      directory</b>; a blank box shows the value it will use in grey. The
-      <b>Directorate</b> must match a directorate name in the Ward directory.
-      <b>Hx time bands</b> are the hours since admission at which each Hx
-      column starts, separated by commas: <b>18, 24, 48</b> gives the columns
-      18&ndash;24 hrs, 24&ndash;48 hrs and &gt;48 hrs, and
-      <b>6, 12, 18, 24, 48</b> adds 6&ndash;12 and 12&ndash;18 hrs (Hx Total
-      also counts patients admitted less than the first number of hours ago).
-      <b>PRI patients over</b> and <b>Patients not r/v over</b> count
-      patients: they set the PRI &gt;24 hrs and Not r/v &gt;1 week columns.
-      The two <b>Unreviewed meds over</b> boxes count unreviewed medicines
-      (review list items): they set the
-      Unreviewed items &gt;48 hrs and &gt;7 days columns (and the count in
-      brackets in Patient details). <b>Default columns</b> chooses the columns
-      everyone sees for the directorate; anyone can still change them on
-      their own computer with <b>Columns&hellip;</b> on the Workload table
-      page. <b>Staffing table</b> lays out the boxes shown above the table
-      when <b>Include staffing &amp; pharmacist allocation</b> is ticked: their
-      labels, how many go in each row, their order, and grey blank cells.
+    <details class="key">
+      <summary>Notes on directorate settings</summary>
+      <div class="legend">
+      Sets each directorate's <b>default columns</b> in the workload table and the <b>time cut-offs</b> its columns use.<br>
+      The <b>Default</b> row is used for every directorate without a row of its own, for any box left blank in a directorate's row, and for <b>All loaded wards</b> and <b>Not in directory</b>; a blank box shows the value it will use in grey.<br>
+      The <b>Directorate</b> must match a directorate name in the Ward directory.<br>
+      <b>Hx time bands</b> are the hours since admission at which each Hx column starts, separated by commas: <b>18, 24, 48</b> gives the columns 18&ndash;24 hrs, 24&ndash;48 hrs and &gt;48 hrs, and <b>6, 12, 18, 24, 48</b> adds 6&ndash;12 and 12&ndash;18 hrs (Hx Total also counts patients admitted less than the first number of hours ago).<br>
+      <b>PRI patients over</b> and <b>Patients not r/v over</b> count patients: they set the PRI &gt;24 hrs and Not r/v &gt;1 week columns.<br>
+      The two <b>Unreviewed meds over</b> boxes count unreviewed medicines (review list items): they set the Unreviewed items &gt;48 hrs and &gt;7 days columns (and the count in brackets in Patient details).<br>
+      <b>Default columns</b> chooses the columns everyone sees for the directorate; anyone can still change them on their own computer with <b>Columns&hellip;</b> on the Workload table page.<br>
+      <b>Staffing table</b> lays out the boxes shown above the table when <b>Include staffing &amp; pharmacist allocation</b> is ticked: their labels, how many go in each row, their order, and grey blank cells.<br>
       Changes take effect for everyone ${t.savedAs.dset}
-    </p>
+      </div>
+    </details>
     <div class="btns ed-bar">
       <button type="button" class="btn" data-ed-add="dset">
         Add directorate
@@ -456,25 +432,22 @@ ${t.afterButtons}
   -->
   <section id="output" class="card" hidden>
     <div id="tableWrap"></div>
-    <p class="legend">
-      <b>Hx.</b> = patients with no recognised status. <b>Total</b> is all
-      of them; the hrs columns split them by time since admission (report
-      date minus admit date/time), so Total also includes those admitted
-      &lt;18 hrs ago. <b>UQ</b> = Urgent Queries, <b>Q</b> = Outstanding
-      Queries, <b>PRI</b> = Review Incomplete (<b>PRI &gt;24 hrs</b> = PRI
-      last updated more than 24 hrs before the report), <b>TMR</b> = Tech
-      Meds Rec, <b>PRC</b> = Review Complete. <b>Not r/v &gt;1 week</b> =
-      patients with a status whose last review is more than 7 days before
-      the report date. <b>Unreviewed items</b> come from the review list
-      PDF: Total, and those prescribed more than 48 hrs / 7 days before the
-      review list was run (&gt;48 hrs includes the &gt;7 days items);
-      &ndash; means no review list was loaded for that ward. On Surgery
-      wards, <b>Boarders</b> lists the beds of medical boarders (patients
-      whose consultant mnemonic isn't on the <b>Surgeon mnemonics</b>
-      list), and its Total is the number of boarders; it can be changed by
-      hand. The other white boxes are typed in by hand.
+    <details class="key">
+      <summary>Key to the columns</summary>
+      <div class="legend">
+      <b>Hx.</b> = History required <b>Total</b> = all patients with history required; the hrs columns separate them by time since admission (cut-offs can be configured in directorate settings)<br>
+      <b>UQ</b> = Urgent Queries<br>
+      <b>Q</b> = Outstanding Queries<br>
+      <b>PRI</b> = Review Incomplete (a cut-off period can be specified in directorate settings)<br>
+      <b>TMR</b> = Tech Meds Rec<br>
+      <b>PRC</b> = Review Complete<br>
+      <b>Not r/v &gt;1 week</b> = patients with a status whose last PCP update was more than 7 days before the report date (cut-off period can be configured in directorate settings)<br>
+      <b>Unreviewed items</b> come from the review list. <b>Total</b> = all unreviewed items; the hrs columns categorise them by time since prescription (cut-offs can be configured in directorate settings). &ndash; means no review list was loaded for that ward.<br> 
+      On Surgery wards, <b>Boarders</b> lists the beds of medical boarders (patients whose consultant mnemonic isn't on the <b>Surgeon mnemonics</b> list); it can be changed manually.<br><br>
+      <b>***PLEASE ENSURE SURGEON MNEMONICS ARE UP KEPT UP TO DATE***</b>
       <span id="cutoffNote"></span>
-    </p>
+      </div>
+    </details>
   </section>
 
   <!--

@@ -156,3 +156,7 @@ The refactor keeps behaviour identical except:
    locations match no ward, and unexpected errors while loading. The drop
    box says "Reading N files…" while files are read. In the Power App, the
    Logs list earlier uploads replaced by newer ones.
+10. Both versions: the key under the workload table ("Key to the columns") and
+    the notes on each editor page (Ward directory, Critical medicines,
+    High-risk conditions, Surgeon mnemonics, Directorate settings) are
+    collapsed drop-downs, set out one point per line; the key is reworded.
