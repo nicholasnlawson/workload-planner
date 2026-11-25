@@ -42,3 +42,9 @@
   `Downloaded Power App lists (WorkloadConfig CSV)/`, git-ignored) into `data/*.js`, using
   `dataFileText` (src/core/lists.ts) – the same format the browser page saves. Reader:
   `scripts/power-app-csv.ts` (tested in tests/unit/power-app-csv.test.ts).
+- The Power App pseudonymises reports before using or saving them (`deidentifyReport`; host flag
+  `deidentifyReports`): identifying text is overwritten with same-length `~` so columns stay put and
+  the parsers read the same values (pinned by tests/unit/deidentify.test.ts). Parser changes must keep
+  that true. Patient details drop the Patient column when no patient has a name.
+- `parity:private` needs the legacy captures in `tests/private/out` (git-ignored); in a scratch
+  worktree, copy them in or the run fails with ENOENT.

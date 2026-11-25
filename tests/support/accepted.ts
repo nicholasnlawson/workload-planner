@@ -38,6 +38,29 @@ const KEY_OLD =
   /<p class="legend"> (?:<b>Hx\.<\/b>|Medicines flagged as|Conditions flagged as|Sets each ward's|Surgeons and the)[\s\S]*?<\/p>/g;
 const oldKeys = (html: string) => html.replace(KEY_OLD, "<KEY>");
 
+// 6. Power App: reports are saved without names or hospital numbers, so the
+//    patient details have no Patient column (a medical boarder is marked by
+//    the bed, in a wider Bed column), and items are matched by bed
+const deidentified = (html: string) =>
+  html
+    .split(/(?=<details class="detail-ward")/)
+    .map((ward) =>
+      ward
+        .replace(
+          '<col style="width:44px"><col style="width:190px">',
+          `<col style="width:${ward.includes('class="boarder"') ? 190 : 44}px">`,
+        )
+        .replace("<th>Patient</th>", "")
+        .replace(
+          /(<tr class="(?:old)?"><td>[^<]*)<\/td><td>[^<]*?(?= <span class="boarder"|<\/td>)/g,
+          "$1",
+        )
+        .replace(/(<tr class="crit-row"><td colspan=")7"/g, '$16"')
+        .replace("matched by hospital number", "matched by bed")
+        .replace(/(bed [^<&(]*) \([^)]*\)( &ndash;)/g, "$1$2"),
+    )
+    .join("");
+
 export const withoutDirSettings = (html: string): string =>
   html.replace(
     /<div class="(?:ok|warn)">(?:Directorate settings:|No directorate settings loaded\.)[\s\S]*?<\/div>/,
@@ -74,6 +97,14 @@ export function acceptedDifference(
     return MULTI_BATCH.includes(scenario)
       ? sortReports(status) === sortReports(want.statusDom)
       : status === want.statusDom;
+  }
+  const view = /^\.views\[(\d+)\]\.detailDom$/.exec(d.path);
+  if (view && target === "new-pcf") {
+    const i = Number(view[1]);
+    return (
+      got.views?.[i]?.detailDom ===
+      deidentified(want.views?.[i]?.detailDom ?? "")
+    );
   }
   if (d.path.startsWith(".nav"))
     return (

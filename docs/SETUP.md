@@ -18,8 +18,14 @@ Only standard connectors are used (SharePoint, and optionally Power Automate wit
 SharePoint), and the control declares no external services, so a standard
 Microsoft 365 Power Apps licence is enough.
 
-> **Information governance.** Saved reports contain patient-identifiable data
-> (names, hospital numbers, medicines, past medical history). Create the lists in
+> **Information governance.** Reports are pseudonymised before they are saved:
+> patients' names, hospital numbers, birthdates, ages, sex and the lines printed
+> under each patient (community pharmacy etc.) are overwritten with `~`, as is
+> the EMR user in each page header. Patients are identified by ward and bed
+> (cross-reference with the EMR). The saved reports still hold bed numbers,
+> consultants, admission dates, medicines, pharmacist status comments and past
+> medical history, and free-text comments or history may still mention
+> identifying details, so treat them as patient data. Create the lists in
 > the Teams channel's own SharePoint site so only team members can see them, and
 > confirm with your IG lead / DPIA process that storing them there for 12 hours
 > is acceptable. Reports are deleted permanently, bypassing the recycle bin

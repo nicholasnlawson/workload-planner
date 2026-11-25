@@ -79,6 +79,16 @@ export function textPages(text: string): Page[] {
     );
 }
 
+// The text that textPages() read the pages from (back to a text file)
+export const textFromPages = (pages: Page[]): string =>
+  pages
+    .map((rows) =>
+      rows
+        .map((r) => r.parts.reduce((line, q) => line.padEnd(q.x) + q.s, ""))
+        .join("\n"),
+    )
+    .join("\f");
+
 // Rebuild fixed-width text from PDF rows so the ward list text parser can be reused
 export function pagesToText(pages: Page[]): string {
   const parts = pages.flat().flatMap((r) => r.parts);

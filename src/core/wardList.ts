@@ -64,10 +64,47 @@ export const RE_WARDLIST = /Pharmacy - Ward List|Total Patients on Ward/i;
 // list with history, their past medical history lines).
 // directory is the ward directory (its codes start wards in a ward list
 // with history).
-export function parseReport(
+export const parseReport = (
   text: string,
   fileName: string,
   directory: DirEntry[],
+): Ward[] => readWardList(text, fileName, directory, null);
+
+// Identifying text is overwritten with "~" (same length, so every column
+// stays where it was and the report reads back the same)
+export const MASK = "~";
+const mask = (s: string) => s.replace(/\S/g, MASK);
+// The user who ran the report (in the page header) is masked too
+export const maskUser = (s: string): string =>
+  s.replace(/User:|(\S)/gi, (m, c?: string) => (c ? MASK : m));
+const RE_MASKED = /^[~\s]+$/;
+// Lines with only "~" kept where the parser read nothing
+const maskExcept = (line: string, keep: { index: number; s: string }[]) =>
+  keep.reduce(
+    (out, k) => out.slice(0, k.index) + k.s + out.slice(k.index + k.s.length),
+    mask(line),
+  );
+
+// The ward list with each patient's name, hospital number, birthdate,
+// age and sex, and the lines under them (community pharmacy etc.)
+// masked. Kept: bed, consultant, admission date/time, status lines and
+// past medical history. Reads back to the same wards and patients, with
+// no names or hospital numbers.
+export function deidentifyWardList(
+  text: string,
+  directory: DirEntry[],
+): string {
+  const out = text.replace(/\r/g, "").split("\n");
+  readWardList(text, "", directory, out);
+  return out.join("\n");
+}
+
+// Reads a ward list; with out (its lines) given, masks identifying text in out
+function readWardList(
+  text: string,
+  fileName: string,
+  directory: DirEntry[],
+  out: string[] | null,
 ): Ward[] {
   const withHx = isHxWardList(text);
   const lines = text.replace(/\r/g, "").split("\n");
@@ -99,7 +136,8 @@ export function parseReport(
     return ward;
   };
 
-  for (const line of lines) {
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
     if (!reportDate) {
       const m = line.match(RE_REPORT_DATE);
       if (m) reportDate = parseDate(m[1], m[2]);
@@ -111,6 +149,7 @@ export function parseReport(
     }
     // "User:" is the last line of each page header
     if (/User:/.test(line)) {
+      if (out) out[i] = maskUser(line);
       afterPageHeader = true;
       continue;
     }
@@ -181,10 +220,17 @@ export function parseReport(
         isMnemonic(last[0])
           ? norm(last[0])
           : "";
+      if (out) {
+        const from = (line.match(/^\s{0,3}\S+\s+/) as RegExpMatchArray)[0]
+          .length;
+        const to = cons ? (last as RegExpMatchArray).index : before.length;
+        out[i] =
+          line.slice(0, from) + mask(line.slice(from, to)) + line.slice(to);
+      }
       patient = {
         bed: m[1],
         mrn: findMrn(line.trim().split(/\s+/).slice(1)),
-        name: m[2].trim(),
+        name: RE_MASKED.test(m[2]) ? "" : m[2].trim(),
         status: null,
         admitDate: m[3],
         admitTime: null,
@@ -196,12 +242,17 @@ export function parseReport(
       continue;
     }
     const p = patient as Patient | null;
+    // What was read from a line under a patient (kept when masking)
+    const used: { index: number; s: string }[] = [];
     if (p && consCol != null && line.trim() && !(withHx && /^\S/.test(line))) {
       const col = consCol;
       const t = [...line.matchAll(/\S+/g)].find(
         (x) => (x.index as number) >= col && isMnemonic(x[0]),
       );
-      if (t) p.consultant = norm(t[0]);
+      if (t) {
+        p.consultant = norm(t[0]);
+        used.push({ index: t.index as number, s: t[0] });
+      }
       consCol = null;
     }
     // Past medical history lines start at the left edge of the page
@@ -212,7 +263,11 @@ export function parseReport(
       continue;
     }
     // The admission time sits at the end of the line immediately below the patient line
-    if (p && !p.admitTime && (m = line.match(RE_TIME_END))) p.admitTime = m[1];
+    if (p && !p.admitTime && (m = line.match(RE_TIME_END))) {
+      p.admitTime = m[1];
+      used.push({ index: line.lastIndexOf(m[1]), s: m[1] });
+    }
+    if (out && p) out[i] = maskExcept(line, used);
   }
   found.forEach((w) => {
     w.reportDate = reportDate;

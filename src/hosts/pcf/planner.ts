@@ -124,6 +124,8 @@ export function mountPcfPlanner(
     latestReportsOnly: true,
     withMeta: true,
     keepPdfRows: false,
+    // Reports are saved in SharePoint without names or hospital numbers
+    deidentifyReports: true,
     publishReports(docs) {
       requestSave({ op: "addReports", rows: reportRows(docs) });
       planner.showMessage(

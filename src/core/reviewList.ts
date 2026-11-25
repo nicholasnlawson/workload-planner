@@ -7,7 +7,7 @@
 // medication name, dose, directions, and prescription date/time ("Px Date")
 // plus type (e.g. SCH, PRN, ONCE).
 import type { Page, Part, ReviewItem, Row } from "./types";
-import { findMrn } from "./wardList";
+import { findMrn, MASK, maskUser } from "./wardList";
 import { norm, parseDate } from "./util";
 
 const RE_PX = /\b(\d{2}\/\d{2}\/\d{2,4})-(\d{2})(\d{2})(?:\s+([A-Z]{2,5})\b)?/;
@@ -83,6 +83,48 @@ function medColumns(medRows: [ReviewItem, Part[]][]): number[] | null {
     .map(([k]) => k * 2)
     .sort((a, b) => a - b);
   return top.length === 2 ? top : null;
+}
+
+// The review list with each patient's unit number and name (everything
+// left of the Patients Location column) masked with "~", keeping each
+// item's length and position so the report reads back the same, with no
+// hospital numbers. Kept: location, medication, Px date and type. The
+// user who ran the report is masked too.
+export function deidentifyReview(pages: Page[]): Page[] {
+  const plain = unspacePages(pages);
+  return pages.map((rows, p) => {
+    let locX: number | null = null;
+    return rows.map((r, j) => {
+      const parts = plain[p][j].parts;
+      const text = parts.map((q) => q.s).join(" ");
+      const hLoc = wordAt(plain[p][j], /\bLocation\b/);
+      const hMed = wordAt(plain[p][j], /\bMedication\b/);
+      if (hLoc && hMed) {
+        const hPts = wordAt(plain[p][j], /\bPatients\b/);
+        locX = Math.min(hLoc.x, hPts ? hPts.x : hLoc.x);
+        return r;
+      }
+      if (/DATE:|Grand\s+Total/i.test(text)) return r;
+      if (/USER:/i.test(text))
+        return {
+          ...r,
+          parts: r.parts.map((q) => ({ ...q, s: maskUser(q.s) })),
+        };
+      const px = RE_PX.test(text);
+      const lx = locX;
+      // Without the column headings: everything before the location
+      const loc = parts.findIndex((q) => RE_LOC.test(q.s));
+      const hide = (q: Part, k: number) =>
+        !RE_PX.test(q.s) &&
+        (lx != null ? q.x < lx - 2 : px && (loc < 0 || k < loc));
+      return {
+        ...r,
+        parts: r.parts.map((q, k) =>
+          hide(parts[k], k) ? { ...q, s: q.s.replace(/\S/g, MASK) } : q,
+        ),
+      };
+    });
+  });
 }
 
 export interface ParsedReview {

@@ -103,7 +103,7 @@ The status box shows how many "No records found" pages the reports contain. If t
 - The **Show** tickboxes filter patients by status (UQ, Q, PRI, TMR, PRC, **Hx required** for no status, and **Other** for unrecognised statuses). When filtered, each ward heading shows e.g. "5 of 24 patients". Printing uses the same filter, so you can print, say, only the Hx required patients.
 - Tick **Space for written notes** to add blank space under each patient's **Comments** so notes can be handwritten on the printout.
 
-Unreviewed items are matched to patients by hospital number. Any items that can't be matched are listed in red under that ward's table, for example if the patient has moved or been discharged.
+Unreviewed items are matched to patients by hospital number. In the Power App, reports are saved without patients' names or hospital numbers, so the Patient column isn't shown (patients are identified by ward and bed) and items are matched by bed. Any items that can't be matched are listed in red under that ward's table, for example if the patient has moved or been discharged.
 
 For patients who need a history (Hx), any of their unreviewed items that appear on the critical medicines list are shown in the **Comments** column as **CRITICAL MEDS:** followed by the medicine names in red. If the patient already has a comment, the critical medicines go on an extra row underneath. Hover over the names to see the matching review list items. Medicines that matched but were skipped by an exception (see below) are not listed, but they appear in the hover text with the exception that applied. If a patient only has skipped medicines, a small grey **ⓘ** is shown instead; hover over it to see them.
 

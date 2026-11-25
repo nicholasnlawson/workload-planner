@@ -399,7 +399,8 @@ Flags for Hx patients (shown in the Comments column):
 
   Unreviewed items that can't be matched to a patient on the ward list
   (for example, the patient has moved or been discharged) are listed in
-  red under that ward.
+  red under that ward. Items are matched by hospital number, or in the
+  Power App (which doesn't save hospital numbers) by bed.
 
   [SCREENSHOT 15: A patient with CRITICAL MEDS and HIGH-RISK CONDITIONS
    flags, with the hover text showing]
@@ -529,8 +530,11 @@ This section only applies to the Power App version.
     confirm. Use it if the wrong reports were uploaded.
 
   - Reports are stored in the team's SharePoint site while the app is in
-    use. They contain patient details, so only share the app with the
-    pharmacy team.
+    use. Patients' names, hospital numbers, birthdates, ages and sex are
+    removed before saving, so Patient details shows each patient by bed
+    only (check names against the EMR). The reports still contain
+    patient details (medicines, comments, history), so only share the app
+    with the pharmacy team.
 
   - Typed-in boxes (pharmacists, comments, boarders, staffing, column
     choices) are still your own - they are never shared or saved.

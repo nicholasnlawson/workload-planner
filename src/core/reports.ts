@@ -7,14 +7,28 @@
 // lists after them, so review list locations can be matched to known
 // ward codes whatever order the files were loaded in. In the Power App
 // the same ReportDocs are saved in SharePoint and shared with everyone.
-import type { LoadedFile, Page, ReportDoc, Review, State, Ward } from "./types";
-import { parseReport, isHxWardList, RE_WARDLIST } from "./wardList";
-import { isReviewText, parseReview } from "./reviewList";
+import type {
+  DirEntry,
+  LoadedFile,
+  Page,
+  ReportDoc,
+  Review,
+  State,
+  Ward,
+} from "./types";
+import {
+  deidentifyWardList,
+  parseReport,
+  isHxWardList,
+  RE_WARDLIST,
+} from "./wardList";
+import { deidentifyReview, isReviewText, parseReview } from "./reviewList";
 import {
   packPages,
   pageText,
   pagesToText,
   pdfPages,
+  textFromPages,
   textPages,
   unpackPages,
   type PdfJsLike,
@@ -296,6 +310,22 @@ export async function readReportFiles(
       `Not read: ${other.map((n) => `"${n}"`).join(", ")}. Only PDF or text (.txt) report files can be loaded.`,
     );
   return { docs, warnings };
+}
+
+// A report with patients' names, hospital numbers and other identifying
+// details masked (the Power App saves reports like this), which reads
+// back the same apart from those. directory: the ward directory, used to
+// find the wards in a ward list with history.
+export function deidentifyReport(
+  d: ReportDoc,
+  directory: DirEntry[],
+): ReportDoc {
+  if (d.kind === "ward")
+    return { ...d, text: deidentifyWardList(d.text, directory) };
+  if (d.kind === "reviewText")
+    return { ...d, text: textFromPages(deidentifyReview(textPages(d.text))) };
+  const pages = deidentifyReview(d.pages ?? unpackPages(d.text));
+  return { ...d, text: packPages(pages), pages };
 }
 
 // The most recent upload of each kind of report (ward list, ward list with

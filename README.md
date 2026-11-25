@@ -160,3 +160,12 @@ The refactor keeps behaviour identical except:
     the notes on each editor page (Ward directory, Critical medicines,
     High-risk conditions, Surgeon mnemonics, Directorate settings) are
     collapsed drop-downs, set out one point per line; the key is reworded.
+11. Power App: reports are pseudonymised before they are used or saved in
+    SharePoint (`deidentifyReport`, src/core/reports.ts): patients' names,
+    hospital numbers, birthdates, ages, sex, the lines under each patient
+    (community pharmacy etc.) and the EMR user are overwritten with `~`,
+    keeping every column in place so the reports read back the same. The
+    Patient details have no Patient column (a medical boarder is marked by
+    the bed) and unreviewed items are matched by bed. The browser version
+    is unchanged. Pinned by `tests/unit/deidentify.test.ts`; the parity
+    tests accept it (`tests/support/accepted.ts`).

@@ -109,6 +109,9 @@ export function buildDetails(
       const match = matchReviews(s, w);
       const shown = w.patients.filter((p) => opts.statusShown.has(stCat(p)));
       const bords = new Set(medicalBoarders(s, w));
+      // Reports saved by the Power App have no names (or hospital
+      // numbers): no Patient column, and items are matched by bed
+      const named = !w.patients.length || w.patients.some((p) => p.name);
       const rows = shown
         .map((p) => {
           const items = match ? match.byPatient.get(p) || [] : null;
@@ -220,7 +223,7 @@ export function buildDetails(
           const boarder = bords.has(p)
             ? ` <span class="boarder" title="Consultant ${esc(p.consultant)} is not on the Surgeon mnemonics list">Medical boarder (${esc(p.consultant)})</span>`
             : "";
-          return `<tr class="${old ? "old" : ""}"><td>${esc(p.bed)}</td><td>${esc(p.name)}${boarder}</td>
+          return `<tr class="${old ? "old" : ""}"><td>${esc(p.bed)}${named ? `</td><td>${esc(p.name)}` : ""}${boarder}</td>
           <td class="c">${p.admitted && !isNaN(ms(p.admitted)) ? fmtDate(p.admitted) : ""}</td><td class="c">${valid || hrs == null ? "" : Math.floor(hrs)}</td>
           ${
             st
@@ -229,7 +232,7 @@ export function buildDetails(
           }
           <td${critRow ? "" : ' class="comments"'}>${comment && !hasFlag ? `${comment} ${flagHtml}` : comment || flagHtml}</td><td class="c">${unrev}</td></tr>${
             critRow
-              ? `<tr class="crit-row"><td colspan="7"></td><td class="comments">${flagHtml}</td><td></td></tr>`
+              ? `<tr class="crit-row"><td colspan="${named ? 7 : 6}"></td><td class="comments">${flagHtml}</td><td></td></tr>`
               : ""
           }`;
         })
@@ -297,10 +300,10 @@ export function buildDetails(
       return `<details class="detail-ward" data-ward="${esc(w.code)}"${opts.openWards.has(w.code) ? " open" : ""}>
         <summary><h3>${esc(d ? d.display : w.code)}${d && d.specialty ? " &ndash; " + esc(d.specialty) : ""} &ndash; ${shown.length === w.patients.length ? "" : `${shown.length} of `}${w.patients.length} patients
           <button class="btn small no-print" data-print="${esc(w.code)}">Print</button></h3></summary>
-        <div class="det-meta">Ward list run ${fmtDateTime(w.reportDate)} ("${esc(w.file)}"); ${rvNote}${hxNote}.${partsNote} * = status not recognised, counted as Hx. Hrs = hours since admission (Hx patients only). Unrev. items = unreviewed items matched by hospital number, with those &gt;${cut.unrevHrs} hrs old in brackets. CRITICAL MEDS = medicines from the critical medicines list found in a Hx patient's unreviewed items.${hxKey}${boarderKey}</div>
+        <div class="det-meta">Ward list run ${fmtDateTime(w.reportDate)} ("${esc(w.file)}"); ${rvNote}${hxNote}.${partsNote} * = status not recognised, counted as Hx. Hrs = hours since admission (Hx patients only). Unrev. items = unreviewed items matched by ${named ? "hospital number" : "bed"}, with those &gt;${cut.unrevHrs} hrs old in brackets. CRITICAL MEDS = medicines from the critical medicines list found in a Hx patient's unreviewed items.${hxKey}${boarderKey}</div>
         <table class="det">
-          <colgroup><col style="width:44px"><col style="width:190px"><col style="width:62px"><col style="width:44px"><col style="width:50px"><col style="width:62px"><col style="width:40px"><col><col style="width:66px"></colgroup>
-          <thead><tr><th>Bed</th><th>Patient</th><th>Admitted</th><th>Hrs</th><th>Status</th><th>Last r/v</th><th>Days ago</th><th>Comments</th><th>Unrev. items (&gt;${cut.unrevHrs} hrs)</th></tr></thead>
+          <colgroup><col style="width:${named || !shown.some((p) => bords.has(p)) ? 44 : 190}px">${named ? '<col style="width:190px">' : ""}<col style="width:62px"><col style="width:44px"><col style="width:50px"><col style="width:62px"><col style="width:40px"><col><col style="width:66px"></colgroup>
+          <thead><tr><th>Bed</th>${named ? "<th>Patient</th>" : ""}<th>Admitted</th><th>Hrs</th><th>Status</th><th>Last r/v</th><th>Days ago</th><th>Comments</th><th>Unrev. items (&gt;${cut.unrevHrs} hrs)</th></tr></thead>
           <tbody>${rows}</tbody></table>${unmatchedNote}</details>`;
     })
     .join("");

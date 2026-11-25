@@ -15,6 +15,7 @@ import {
   columnShown,
   createState,
   cutoffNote,
+  deidentifyReport,
   cutoffsFor,
   directorateOptions,
   editOf,
@@ -194,11 +195,14 @@ export function mountPlanner(root: HTMLElement, host: PlannerHost): PlannerApi {
     const dropText = drop.textContent;
     drop.textContent = `Reading ${files.length} file${files.length === 1 ? "" : "s"}\u2026`;
     try {
-      const { docs, warnings } = await readReportFiles(files, {
+      const read = await readReportFiles(files, {
         pdfjs: host.pdfjs,
         user: host.user(),
       });
-      uploadWarnings = warnings;
+      const docs = host.deidentifyReports
+        ? read.docs.map((d) => deidentifyReport(d, state.directory))
+        : read.docs;
+      uploadWarnings = read.warnings;
       if (docs.length) {
         pending.push(
           ...docs.map((d) => {

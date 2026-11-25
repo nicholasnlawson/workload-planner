@@ -75,6 +75,7 @@ const host: PlannerHost = {
   latestReportsOnly: false,
   withMeta: false,
   keepPdfRows: true,
+  deidentifyReports: false,
   clearConfirm: null,
   async saveList(kind, items) {
     const file = DATA_FILES[kind];

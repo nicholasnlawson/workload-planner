@@ -33,6 +33,9 @@ export interface PlannerHost {
   withMeta: boolean;
   // Keep review list PDF rows in memory instead of re-reading the saved JSON
   keepPdfRows: boolean;
+  // Mask patients' names, hospital numbers and other identifying details
+  // in newly loaded reports before they are used or published
+  deidentifyReports: boolean;
   // Called with newly loaded reports (e.g. to save them for everyone)
   publishReports?(docs: ReportDoc[]): void;
   // Asked before clearing the reports (null: clear straight away)
