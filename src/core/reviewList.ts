@@ -234,6 +234,8 @@ function nameParts(pages: Page[]): Set<string> {
           ? r.parts.findIndex((q, i) => i > 0 && q.x >= lx - 2)
           : r.parts.findIndex((q) => RE_LOC.test(q.s));
       for (let i = 1; i < end; i++) out.add(`${p}:${ri}:${i}`);
+      // A unit number joined with the name: only the unit number is kept
+      if (/\s/.test(r.parts[0].s.trim())) out.add(`${p}:${ri}:0`);
     });
   });
   return out;
@@ -247,7 +249,13 @@ export function reviewPagesWithoutNames(pages: Page[]): Page[] {
   return pages.map((rows, p) =>
     rows.map((r, ri) => ({
       ...r,
-      parts: r.parts.filter((_, i) => !names.has(`${p}:${ri}:${i}`)),
+      parts: r.parts.flatMap((q, i) =>
+        !names.has(`${p}:${ri}:${i}`)
+          ? [q]
+          : i === 0
+            ? [{ ...q, s: q.s.trim().split(/\s+/)[0] }]
+            : [],
+      ),
     })),
   );
 }

@@ -7,8 +7,10 @@ import { describe, expect, it } from "vitest";
 import {
   createState,
   parseReport,
+  reviewPagesWithoutNames,
   readReportFiles,
   rebuildReports,
+  wardListWithoutNames,
   withoutPatientNames,
   type ReportDoc,
   type State,
@@ -95,5 +97,47 @@ describe("patient names", () => {
     expect(read.map((d) => withoutPatientNames(d).text)).toEqual(
       read.map((d) => d.text),
     );
+  });
+});
+
+describe("rows the parsers can't read", () => {
+  it("drops names on ward rows without an admission date", () => {
+    const text = [
+      " 7         BELL,Mavis                     X06005027      14/02/1974",
+      " 8         SMITH,John Paul",
+    ].join("\n");
+    const out = wardListWithoutNames(text);
+    expect(out).not.toMatch(/BELL|SMITH/);
+    expect(out).toContain("X06005027");
+    expect(out).toMatch(/^ 7 +Bed 7/);
+  });
+  it("keeps only the unit number when it's joined to the name", () => {
+    const page = [
+      {
+        y: 0,
+        parts: [
+          { x: 0, s: "Patients", w: 1 },
+          { x: 189, s: "Location", w: 1 },
+          { x: 252, s: "Medication", w: 1 },
+        ],
+      },
+      {
+        y: 10,
+        parts: [
+          { x: 0, s: "X06009010 BELL,MOHAMMED", w: 1 },
+          { x: 189, s: "DGD46-10", w: 1 },
+          { x: 252, s: "Lactulose", w: 1 },
+          { x: 769, s: "02/11/26-0444", w: 1 },
+        ],
+      },
+    ];
+    const [out] = reviewPagesWithoutNames([page]);
+    expect(JSON.stringify(out)).not.toContain("BELL");
+    expect(out[1].parts.map((q) => q.s)).toEqual([
+      "X06009010",
+      "DGD46-10",
+      "Lactulose",
+      "02/11/26-0444",
+    ]);
   });
 });
