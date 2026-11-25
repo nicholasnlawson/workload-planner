@@ -169,3 +169,14 @@ The refactor keeps behaviour identical except:
     the bed) and unreviewed items are matched by bed. The browser version
     is unchanged. Pinned by `tests/unit/deidentify.test.ts`; the parity
     tests accept it (`tests/support/accepted.ts`).
+12. Both versions: a **Copy for Workload Tracker** button in the controls bar
+    copies the selected directorate's ward lists as one row per patient
+    (tab-separated, headers first) for cell A1 of the Import sheet of the
+    Surgery "Workload Tracker" spreadsheet (`src/core/tracker.ts`). Columns:
+    ward (report code), bed, surname, forename, x_number, dob, age, sex,
+    consultant, admit_datetime, notes, status_code, status_datetime,
+    status_comment. Names, hospital number, birthdate, age and sex are
+    always `~~~~~` and notes are blank, in both versions, so the text is the
+    same whether or not the report was pseudonymised. Pinned by
+    `tests/unit/tracker.test.ts`; the parity tests accept the button
+    (`tests/support/accepted.ts`).

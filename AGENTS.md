@@ -48,3 +48,8 @@
   that true. Patient details drop the Patient column when no patient has a name.
 - `parity:private` needs the legacy captures in `tests/private/out` (git-ignored); in a scratch
   worktree, copy them in or the run fails with ENOENT.
+- "Copy for Workload Tracker" (`src/core/tracker.ts`) copies patient rows for the Import sheet of the
+  Surgery "Workload Tracker" spreadsheet (its Office Script reads them). It must always mask surname,
+  forename, x_number, dob, age and sex (`~~~~~`) and leave notes blank, in both products, so the text is the
+  same with or without `deidentifyReport` (pinned by tests/unit/tracker.test.ts). The workbook itself
+  (`Workload Tracker.xlsx`, git-ignored) holds staff and patient details – never commit it.

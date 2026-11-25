@@ -21,6 +21,8 @@ import {
   editOf,
   esc,
   LIST_KINDS,
+  trackerRows,
+  trackerText,
   layoutName,
   loadList,
   localColumnsKey,
@@ -608,6 +610,33 @@ export function mountPlanner(root: HTMLElement, host: PlannerHost): PlannerApi {
       ? "Copied. Paste into your email (Ctrl+V)."
       : "Copy failed. Select the table and press Ctrl+C.";
     setTimeout(() => (msg.textContent = ""), 4000);
+  });
+
+  // --- Copying patient rows for the Workload Tracker spreadsheet ---
+  $("trackerBtn").addEventListener("click", async () => {
+    const sel = view().directorate;
+    const rows = trackerRows(state, sel);
+    const msg = $("copyMsg");
+    if (rows.length < 2) {
+      msg.className = "err";
+      msg.textContent = "Nothing to copy: no patients in these wards.";
+      setTimeout(() => (msg.textContent = ""), 4000);
+      return;
+    }
+    const html =
+      "<table>" +
+      rows
+        .map(
+          (r) => "<tr>" + r.map((v) => `<td>${esc(v)}</td>`).join("") + "</tr>",
+        )
+        .join("") +
+      "</table>";
+    const ok = await copyRich(html, trackerText(state, sel));
+    msg.className = ok ? "ok" : "err";
+    msg.textContent = ok
+      ? `Copied ${rows.length - 1} patients (names masked). Paste into cell A1 of the tracker's Import sheet.`
+      : "Copy failed.";
+    setTimeout(() => (msg.textContent = ""), 6000);
   });
 
   const onBeforeUnload = (e: BeforeUnloadEvent) => {

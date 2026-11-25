@@ -13,6 +13,7 @@ export * from "./settings";
 export * from "./reports";
 export * from "./wards";
 export * from "./table";
+export * from "./tracker";
 export * from "./details";
 export * from "./status";
 export * from "./editors";

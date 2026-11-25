@@ -67,6 +67,9 @@ export const withoutDirSettings = (html: string): string =>
     "",
   );
 
+// 7. The controls bar has a "Copy for Workload Tracker" button
+const TRACKER_BTN = / ?<button id="trackerBtn"[\s\S]*?<\/button>/g;
+
 const squash = (html: string | undefined) =>
   (html ?? "").replace(/\s+/g, " ").trim();
 const withoutNew = (html: string | undefined, target: string) =>
@@ -75,6 +78,7 @@ const withoutNew = (html: string | undefined, target: string) =>
       .replace(SURGICAL, "")
       .replace(DIR_SETTINGS, "")
       .replace(KEY_NEW, "<KEY>")
+      .replace(TRACKER_BTN, "")
       .replace(target === "new-browser" ? ASK_DIALOG : /(?!)/g, ""),
   );
 
