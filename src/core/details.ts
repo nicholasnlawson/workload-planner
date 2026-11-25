@@ -79,12 +79,12 @@ export const stCat = (p: Patient): string =>
 // Past medical history for a patient: from their own ward list if it
 // was a ward list with history, otherwise from any loaded ward list
 // with history, matched by hospital number (or, with no hospital
-// number, by ward, bed and name). null if none was found.
+// number, by ward, bed, name and admission date). null if none was found.
 function historyFinder(s: State) {
   const byMrn = new Map<string, string[] | undefined>(),
     byBed = new Map<string, string[] | undefined>();
   const bedKey = (code: string, p: Patient) =>
-    `${code}|${norm(p.bed)}|${norm(p.name)}`;
+    `${code}|${norm(p.bed)}|${norm(p.name)}|${p.admitDate}`;
   for (const w of fresh(s, s.hxWards).values())
     for (const p of w.patients) {
       if (p.mrn) byMrn.set(p.mrn, p.history);
