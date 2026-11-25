@@ -175,7 +175,8 @@ The refactor keeps behaviour identical except:
     Surgery "Workload Tracker" spreadsheet (`src/core/tracker.ts`). Columns:
     ward (report code), bed, surname, forename, x_number, dob, age, sex,
     consultant, admit_datetime, notes, status_code, status_datetime,
-    status_comment. Names, hospital number, birthdate, age and sex are
+    status_comment; dates as `yyyy-mm-dd hh:mm`, the format the tracker's
+    Office Script reads. Names, hospital number, birthdate, age and sex are
     always `~~~~~` and notes are blank, in both versions, so the text is the
     same whether or not the report was pseudonymised. Pinned by
     `tests/unit/tracker.test.ts`; the parity tests accept the button

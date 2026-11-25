@@ -62,10 +62,10 @@ describe("copy for Workload Tracker", () => {
       "1",
       ...Array(6).fill(TRACKER_MASK),
       "WALMAR",
-      "27/10/2026 10:42",
+      "2026-10-27 10:42",
       "",
       "PRC",
-      "30/10/2026 11:20",
+      "2026-10-30 11:20",
       "No queries",
     ]);
     const all = trackerRows(s, "__all").length - 1;

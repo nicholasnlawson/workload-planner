@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <manifest>
-  <control namespace="WorkloadTools" constructor="WorkloadPlanner" version="0.0.10" display-name-key="Workload Planner" description-key="Pharmacy Workload Planner: builds the daily directorate workload table from Ward List and Review List reports" control-type="standard" >
+  <control namespace="WorkloadTools" constructor="WorkloadPlanner" version="0.0.11" display-name-key="Workload Planner" description-key="Pharmacy Workload Planner: builds the daily directorate workload table from Ward List and Review List reports" control-type="standard" >
     <!-- No external services: everything runs in the browser; data is saved by the host app through the SharePoint connector -->
     <external-service-usage enabled="false">
     </external-service-usage>

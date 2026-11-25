@@ -33,9 +33,10 @@ export const TRACKER_HEADERS = [
 export const TRACKER_MASK = MASK.repeat(5);
 
 const two = (n: number) => String(n).padStart(2, "0");
-// e.g. "05/11/2026 19:13" (date only when there is no time)
-const ukDate = (d: Date, time: boolean) =>
-  `${two(d.getDate())}/${two(d.getMonth() + 1)}/${d.getFullYear()}` +
+// e.g. "2026-11-05 19:13" (date only when there is no time): the tracker's
+// script reads this, and Excel turns it into a date whatever its region
+const isoDate = (d: Date, time: boolean) =>
+  `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}` +
   (time ? ` ${two(d.getHours())}:${two(d.getMinutes())}` : "");
 const okDate = (d: Date | undefined): d is Date =>
   Boolean(d) && !isNaN(Number(d));
@@ -47,10 +48,10 @@ const trackerRow = (code: string, p: Patient): string[] => [
   p.bed,
   ...Array<string>(6).fill(TRACKER_MASK),
   p.consultant,
-  okDate(p.admitted) ? ukDate(p.admitted, Boolean(p.admitTime)) : "",
+  okDate(p.admitted) ? isoDate(p.admitted, Boolean(p.admitTime)) : "",
   "",
   p.status?.code ?? "",
-  p.status && okDate(p.status.date) ? ukDate(p.status.date, true) : "",
+  p.status && okDate(p.status.date) ? isoDate(p.status.date, true) : "",
   p.status?.comment ?? "",
 ];
 
