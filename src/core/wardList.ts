@@ -63,11 +63,13 @@ export const RE_WARDLIST = /Pharmacy - Ward List|Total Patients on Ward/i;
 // admission date/time, latest pharmacy review status and, for a ward
 // list with history, their past medical history lines).
 // directory is the ward directory (its codes start wards in a ward list
-// with history).
+// with history). onPatient is told where each patient line's name is
+// (line number, start and end column) and their bed.
 export function parseReport(
   text: string,
   fileName: string,
   directory: DirEntry[],
+  onPatient?: (line: number, start: number, end: number, bed: string) => void,
 ): Ward[] {
   const withHx = isHxWardList(text);
   const lines = text.replace(/\r/g, "").split("\n");
@@ -99,7 +101,7 @@ export function parseReport(
     return ward;
   };
 
-  for (const line of lines) {
+  for (const [lineNo, line] of lines.entries()) {
     if (!reportDate) {
       const m = line.match(RE_REPORT_DATE);
       if (m) reportDate = parseDate(m[1], m[2]);
@@ -193,6 +195,10 @@ export function parseReport(
       };
       consCol = cons ? null : before.length;
       w.patients.push(patient);
+      if (onPatient) {
+        const start = line.indexOf(m[2], line.indexOf(m[1]) + m[1].length);
+        onPatient(lineNo, start, start + m[2].length, m[1]);
+      }
       continue;
     }
     const p = patient as Patient | null;
@@ -221,4 +227,21 @@ export function parseReport(
     );
   });
   return found;
+}
+
+// The ward list text with each patient's name replaced by their bed
+// ("Bed 12"), padded to the name's width so the columns don't move. Used
+// before reports are saved for everyone (Power App), so names aren't kept.
+export function wardListWithoutNames(text: string): string {
+  const lines = text.split("\n");
+  parseReport(text, "", [], (i, start, end, bed) => {
+    const line = lines[i];
+    const gap = (line.slice(end).match(/^ */) as RegExpMatchArray)[0].length;
+    const room = end - start + Math.max(0, gap - 2);
+    const repl = [`Bed ${bed}`, bed, "-"].find((r) => r.length <= room) ?? "";
+    const width = Math.max(end - start, repl.length);
+    lines[i] =
+      line.slice(0, start) + repl.padEnd(width) + line.slice(start + width);
+  });
+  return lines.join("\n");
 }

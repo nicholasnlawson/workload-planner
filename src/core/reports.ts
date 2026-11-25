@@ -8,8 +8,18 @@
 // ward codes whatever order the files were loaded in. In the Power App
 // the same ReportDocs are saved in SharePoint and shared with everyone.
 import type { LoadedFile, Page, ReportDoc, Review, State, Ward } from "./types";
-import { parseReport, isHxWardList, RE_WARDLIST } from "./wardList";
-import { isReviewText, parseReview } from "./reviewList";
+import {
+  parseReport,
+  isHxWardList,
+  RE_WARDLIST,
+  wardListWithoutNames,
+} from "./wardList";
+import {
+  isReviewText,
+  parseReview,
+  reviewPagesWithoutNames,
+  reviewTextWithoutNames,
+} from "./reviewList";
 import {
   packPages,
   pageText,
@@ -296,6 +306,17 @@ export async function readReportFiles(
       `Not read: ${other.map((n) => `"${n}"`).join(", ")}. Only PDF or text (.txt) report files can be loaded.`,
     );
   return { docs, warnings };
+}
+
+// A report without its patient names (ward lists show the bed in their
+// place), for saving where names mustn't be kept (the Power App's
+// SharePoint list). Location, unit number and everything else are kept.
+export function withoutPatientNames(d: ReportDoc): ReportDoc {
+  if (d.kind === "ward") return { ...d, text: wardListWithoutNames(d.text) };
+  if (d.kind === "reviewText")
+    return { ...d, text: reviewTextWithoutNames(d.text) };
+  const pages = reviewPagesWithoutNames(d.pages ?? unpackPages(d.text));
+  return { ...d, text: packPages(pages), ...(d.pages ? { pages } : {}) };
 }
 
 // The most recent upload of each kind of report (ward list, ward list with

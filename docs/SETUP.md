@@ -19,7 +19,9 @@ SharePoint), and the control declares no external services, so a standard
 Microsoft 365 Power Apps licence is enough.
 
 > **Information governance.** Saved reports contain patient-identifiable data
-> (names, hospital numbers, medicines, past medical history). Create the lists in
+> (hospital numbers, dates of birth, medicines, past medical history). Patient
+> names are not saved: the app takes them out before a report is saved and keeps
+> the bed in their place (the location is used to find the patient in the EMR). Create the lists in
 > the Teams channel's own SharePoint site so only team members can see them, and
 > confirm with your IG lead / DPIA process that storing them there for 12 hours
 > is acceptable. Reports are deleted permanently, bypassing the recycle bin

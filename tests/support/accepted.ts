@@ -37,6 +37,16 @@ export const withoutDirSettings = (html: string): string =>
     "",
   );
 
+// 5. Power App: patient names are taken out of reports before they are
+//    saved in SharePoint, so Patient details shows "Bed <bed>" as the name
+const BED_AS_NAME =
+  /(<tr class="(?:old)?"><td>)([^<]*)(<\/td><td>)[^<]*?(?= <span class="boarder"|<\/td>)/g;
+const bedAsName = (html: string | undefined) =>
+  (html ?? "").replace(
+    BED_AS_NAME,
+    (_, a, bed, b) => `${a}${bed}${b}Bed ${bed}`,
+  );
+
 const squash = (html: string | undefined) =>
   (html ?? "").replace(/\s+/g, " ").trim();
 const withoutNew = (html: string | undefined, target: string) =>
@@ -55,6 +65,11 @@ export function acceptedDifference(
   got: Golden,
 ): boolean {
   if (RAW_ONLY.test(d.path)) return true;
+  const detail = d.path.match(/^\.views\[(\d+)\]\.detailDom$/);
+  if (target === "new-pcf" && detail) {
+    const i = Number(detail[1]);
+    return got.views?.[i]?.detailDom === bedAsName(want.views?.[i]?.detailDom);
+  }
   if (d.path === ".markup")
     return withoutNew(got.markup, target) === squash(want.markup);
   if (d.path === ".editors.dirEdit")

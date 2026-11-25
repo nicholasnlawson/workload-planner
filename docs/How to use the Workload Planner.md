@@ -188,7 +188,7 @@ Click **Save ward directory**, **Save critical medicines**, **Save high-risk con
 - **Only the latest reports are used.** The table uses the most recent upload of each report type (ward list, ward list with history, unreviewed list). To update the numbers during the day, just upload the new reports – the earlier ones are ignored.
 - **Refresh** picks up anything a colleague has uploaded or saved since you opened the app. The app also refreshes itself every 5 minutes.
 - **Clear reports (for everyone)** deletes ALL the shared reports immediately and permanently, for the whole team – you'll be asked to confirm. Use it if the wrong reports were uploaded. **[Browser]** Clear reports only clears your own screen and doesn't ask.
-- Reports are stored in the team's SharePoint site while in use. They contain patient details, so only share the app with the pharmacy team.
+- Reports are stored in the team's SharePoint site while in use. **Patient names are not stored**: they are taken out when a report is loaded, and Patient details and printed ward lists show the bed (e.g. "Bed 12") instead. Use the ward and bed to find the patient in the EMR. The reports still contain other patient details (hospital numbers, dates of birth, medicines), so only share the app with the pharmacy team.
 - Typed-in boxes (pharmacists, comments, boarders, staffing) and column choices are still your own – never shared or saved.
 
 ## Troubleshooting

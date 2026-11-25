@@ -214,7 +214,8 @@ POWER APP VERSION
   Save each PDF anywhere you can find it (for example your Downloads
   folder). The files themselves aren't kept: when you load them the app
   reads the report text and stores that in the team's SharePoint site,
-  where everyone can see it until it is deleted 12 hours later.
+  where everyone can see it until it is deleted 12 hours later. Patient
+  names are taken out first: the bed is stored in their place.
 
 
 ------------------------------------------------------------------------------
@@ -529,8 +530,11 @@ This section only applies to the Power App version.
     confirm. Use it if the wrong reports were uploaded.
 
   - Reports are stored in the team's SharePoint site while the app is in
-    use. They contain patient details, so only share the app with the
-    pharmacy team.
+    use. Patient names are NOT stored: Patient details and printed ward
+    lists show the bed (e.g. "Bed 12") instead, so use the ward and bed to
+    find the patient in the EMR. The reports still contain other patient
+    details (hospital numbers, dates of birth, medicines), so only share
+    the app with the pharmacy team.
 
   - Typed-in boxes (pharmacists, comments, boarders, staffing, column
     choices) are still your own - they are never shared or saved.

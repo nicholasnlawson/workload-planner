@@ -14,6 +14,7 @@
 // - Uploaded reports are shared: their extracted text is saved to the
 //   WorkloadReports SharePoint list (through the host app) so that everyone
 //   who opens the app sees them, and they are cleared 12 hours after upload.
+//   Patient names are taken out first (ward lists show the bed instead).
 import * as pdfjsLib from "../../../lib/pdf.min.js";
 import * as pdfjsWorker from "../../../lib/pdf.worker.min.js";
 import {
@@ -124,6 +125,8 @@ export function mountPcfPlanner(
     latestReportsOnly: true,
     withMeta: true,
     keepPdfRows: false,
+    // Patient names aren't saved in SharePoint: the bed is saved instead
+    withoutPatientNames: true,
     publishReports(docs) {
       requestSave({ op: "addReports", rows: reportRows(docs) });
       planner.showMessage(

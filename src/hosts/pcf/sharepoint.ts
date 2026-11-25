@@ -4,12 +4,13 @@
 // Each uploaded report is reduced to what the parsers need (a ReportDoc):
 // the text of a ward list, or the rows of a review list. That is saved in
 // the WorkloadReports SharePoint list (by the host app), split into chunks
-// that fit in a SharePoint text column. Everyone who opens the app gets
+// that fit in a SharePoint text column. Patient names are taken out
+// before it is saved (ward lists show the bed in their place). Everyone who opens the app gets
 // the saved reports back and the same table is built from them. Reports
 // older than 12 hours are ignored here, and deleted by the host app and
 // the clean-up flows (see docs/SETUP.md). The lists are saved the
 // same way in the WorkloadConfig SharePoint list.
-import type { ListKind, ReportDoc } from "../../core";
+import { withoutPatientNames, type ListKind, type ReportDoc } from "../../core";
 
 export const REPORT_TTL_MS = 12 * 3600 * 1000;
 const CHUNK_CHARS = 30000;
@@ -87,14 +88,18 @@ export function readSharedReports(json: string): {
       ({ rows: g }) =>
         `"${g[0].FileName}" (uploaded by ${g[0].UploadedBy || "someone"}) is incomplete in SharePoint and was skipped; upload it again.`,
     ),
-    docs: items.map(({ key, text, rows: g }) => ({
-      key,
-      name: (g[0].FileName as string) || "report",
-      kind: g[0].Kind as ReportDoc["kind"],
-      text,
-      by: (g[0].UploadedBy as string) || "",
-      at: isoTime(g[0].UploadedAt),
-    })),
+    // Names are taken out again in case of reports saved before they were
+    // left out of SharePoint (until those are cleared)
+    docs: items.map(({ key, text, rows: g }) =>
+      withoutPatientNames({
+        key,
+        name: (g[0].FileName as string) || "report",
+        kind: g[0].Kind as ReportDoc["kind"],
+        text,
+        by: (g[0].UploadedBy as string) || "",
+        at: isoTime(g[0].UploadedAt),
+      }),
+    ),
   };
 }
 

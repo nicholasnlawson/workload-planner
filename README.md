@@ -156,3 +156,12 @@ The refactor keeps behaviour identical except:
    locations match no ward, and unexpected errors while loading. The drop
    box says "Reading N files…" while files are read. In the Power App, the
    Logs list earlier uploads replaced by newer ones.
+10. Power App: patient names are taken out of uploaded reports before they are
+    saved in the WorkloadReports SharePoint list (`withoutPatientNames` in
+    `src/core/reports.ts`). On ward lists each name is replaced by the bed
+    ("Bed 12"); on review lists the name column is left out (the location,
+    ward and bed, is kept). Patient details and printed ward lists in the
+    Power App show "Bed 12" where the name was; the patient's location is used
+    to find them in the EMR. Reports saved before this change are read the
+    same way until they are deleted. The browser version is unchanged.
+    `tests/support/accepted.ts` accepts the new names in Patient details.

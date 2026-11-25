@@ -9,6 +9,7 @@
 import type { Page, Part, ReviewItem, Row } from "./types";
 import { findMrn } from "./wardList";
 import { norm, parseDate } from "./util";
+import { textPages } from "./pages";
 
 const RE_PX = /\b(\d{2}\/\d{2}\/\d{2,4})-(\d{2})(\d{2})(?:\s+([A-Z]{2,5})\b)?/;
 const RE_LOC = /^[A-Za-z0-9][A-Za-z0-9:\/.\-]*-[^\s-]+$/;
@@ -209,4 +210,68 @@ export function parseReview(
   if (fileWard && !out.wards.includes(norm(fileWard)) && out.isReview)
     out.wards.push(norm(fileWard));
   return out;
+}
+
+// The patient name parts of each prescription row ("page:row:part"):
+// the parts between the unit number (the first part) and the location,
+// found as parseReview finds the location
+function nameParts(pages: Page[]): Set<string> {
+  const out = new Set<string>();
+  unspacePages(pages).forEach((rows, p) => {
+    let locX: number | null = null;
+    rows.forEach((r, ri) => {
+      const hLoc = wordAt(r, /\bLocation\b/);
+      const hMed = wordAt(r, /\bMedication\b/);
+      if (hLoc && hMed) {
+        const hPts = wordAt(r, /\bPatients\b/);
+        locX = Math.min(hLoc.x, hPts ? hPts.x : hLoc.x);
+        return;
+      }
+      if (!RE_PX.test(r.parts.map((q) => q.s).join(" "))) return;
+      const lx = locX;
+      const end =
+        lx != null
+          ? r.parts.findIndex((q, i) => i > 0 && q.x >= lx - 2)
+          : r.parts.findIndex((q) => RE_LOC.test(q.s));
+      for (let i = 1; i < end; i++) out.add(`${p}:${ri}:${i}`);
+    });
+  });
+  return out;
+}
+
+// Review list rows (PDF) and text without the patient names, so they
+// aren't kept when reports are saved for everyone (Power App). The
+// location (ward and bed) and unit number are kept.
+export function reviewPagesWithoutNames(pages: Page[]): Page[] {
+  const names = nameParts(pages);
+  return pages.map((rows, p) =>
+    rows.map((r, ri) => ({
+      ...r,
+      parts: r.parts.filter((_, i) => !names.has(`${p}:${ri}:${i}`)),
+    })),
+  );
+}
+export function reviewTextWithoutNames(text: string): string {
+  const pages = textPages(text);
+  const names = nameParts(pages);
+  return text
+    .replace(/\r/g, "")
+    .split("\f")
+    .map((page, p) =>
+      page
+        .split("\n")
+        .map((line, ri) =>
+          pages[p][ri].parts.reduce(
+            (l, q, i) =>
+              names.has(`${p}:${ri}:${i}`)
+                ? l.slice(0, q.x) +
+                  " ".repeat(q.s.length) +
+                  l.slice(q.x + q.s.length)
+                : l,
+            line,
+          ),
+        )
+        .join("\n"),
+    )
+    .join("\f");
 }

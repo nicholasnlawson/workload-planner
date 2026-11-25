@@ -29,6 +29,7 @@ import {
   readReportFiles,
   rebuildReports,
   ST_FILTERS,
+  withoutPatientNames,
   type ColumnPrefs,
   type FileLike,
   type ListKind,
@@ -194,10 +195,14 @@ export function mountPlanner(root: HTMLElement, host: PlannerHost): PlannerApi {
     const dropText = drop.textContent;
     drop.textContent = `Reading ${files.length} file${files.length === 1 ? "" : "s"}\u2026`;
     try {
-      const { docs, warnings } = await readReportFiles(files, {
+      const read = await readReportFiles(files, {
         pdfjs: host.pdfjs,
         user: host.user(),
       });
+      const { warnings } = read;
+      const docs = host.withoutPatientNames
+        ? read.docs.map(withoutPatientNames)
+        : read.docs;
       uploadWarnings = warnings;
       if (docs.length) {
         pending.push(
