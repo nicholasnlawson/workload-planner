@@ -232,9 +232,14 @@ export function parseReport(
 // The ward list text with each patient's name replaced by their bed
 // ("Bed 12"), padded to the name's width so the columns don't move. Used
 // before reports are saved for everyone (Power App), so names aren't kept.
+// Rows that don't parse as patients but start with a bed followed by a
+// hospital number or a "SURNAME,Forename" lose that text too.
+const RE_BED = /^[A-Za-z]{0,4}\d{1,3}[A-Za-z]?$/;
+const RE_NAME_START = /^[A-Z][A-Za-z'-]*(?: [A-Z][A-Za-z'-]*)*,/;
 export function wardListWithoutNames(text: string): string {
   const lines = text.split("\n");
-  parseReport(text, "", [], (i, start, end, bed) => {
+  const done = new Set<number>();
+  const replace = (i: number, start: number, end: number, bed: string) => {
     const line = lines[i];
     const gap = (line.slice(end).match(/^ */) as RegExpMatchArray)[0].length;
     const room = end - start + Math.max(0, gap - 2);
@@ -242,6 +247,25 @@ export function wardListWithoutNames(text: string): string {
     const width = Math.max(end - start, repl.length);
     lines[i] =
       line.slice(0, start) + repl.padEnd(width) + line.slice(start + width);
+    done.add(i);
+  };
+  parseReport(text, "", [], replace);
+  lines.forEach((line, i) => {
+    if (done.has(i)) return;
+    const m = line.match(/^(\s{0,3})(\S+)(\s+)(\S.*)$/);
+    if (!m || !RE_BED.test(m[2])) return;
+    const start = m[1].length + m[2].length + m[3].length;
+    const toks = [...m[4].matchAll(/\S+/g)];
+    const mrn = toks.findIndex((t) => RE_MRN.test(t[0]));
+    let end: number | null = null;
+    if (mrn > 0)
+      end = start + (toks[mrn - 1].index as number) + toks[mrn - 1][0].length;
+    else if (mrn < 0 && RE_NAME_START.test(m[4]))
+      end =
+        start +
+        (m[4].match(/^\S.*?(?=\s{2,}|$)/) as RegExpMatchArray)[0].length;
+    if (end != null && /[A-Za-z]/.test(line.slice(start, end)))
+      replace(i, start, end, m[2]);
   });
   return lines.join("\n");
 }
