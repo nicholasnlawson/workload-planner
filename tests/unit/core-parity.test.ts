@@ -29,7 +29,7 @@ import {
   browserStatusText,
   DATA_FILES,
 } from "../../src/hosts/browser/statusText";
-import { withoutDirSettings } from "../support/accepted.js";
+import { plainApostrophes, withoutDirSettings } from "../support/accepted.js";
 import { legacySurgical, loadLists, type Lists } from "../support/lists.js";
 import { GOLDEN_DIR, MOCK_DIR } from "../support/paths.js";
 import { LEGACY_COLUMNS, type Golden } from "../support/runner.js";
@@ -152,8 +152,8 @@ describe("core reproduces legacy Workload Planner.html", () => {
         if (g.statusRaw == null) return;
         const { s } = await replay(g);
         // Intentional difference: the status box lists the directorate settings
-        const got = withoutDirSettings(
-          buildStatus(s, browserStatusText([]), false),
+        const got = plainApostrophes(
+          withoutDirSettings(buildStatus(s, browserStatusText([]), false)),
         );
         // Intentional difference: reports dropped in separate batches are now
         // always re-read ward lists first (as the Power App always did), so
@@ -174,16 +174,20 @@ describe("core reproduces legacy Workload Planner.html", () => {
             sameAsDom?: string[];
           };
           const same = raw.sameAsDom ?? [];
-          expect(buildHTML(s, view, false)).toBe(
+          expect(plainApostrophes(buildHTML(s, view, false))).toBe(
             same.includes("tableHtml") ? v.tableDom : raw.tableHtml,
           );
-          expect(buildHTML(s, view, true)).toBe(raw.emailHtml);
+          expect(plainApostrophes(buildHTML(s, view, true))).toBe(
+            raw.emailHtml,
+          );
           expect(buildText(s, view)).toBe(raw.text);
           expect(buildCSV(s, view)).toBe(raw.csv);
           expect(csvName(s, view, FROZEN_MS)).toBe(raw.csvName);
-          expect(buildDetails(s, v.dirSel, { openWards, statusShown })).toBe(
-            same.includes("details") ? v.detailDom : raw.details,
-          );
+          expect(
+            plainApostrophes(
+              buildDetails(s, v.dirSel, { openWards, statusShown }),
+            ),
+          ).toBe(same.includes("details") ? v.detailDom : raw.details);
         });
       }
     });

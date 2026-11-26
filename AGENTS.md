@@ -21,7 +21,12 @@
 - Lists are `ListKind`s (`dir`, `crit`, `cond`, `surg`, `dset` = directorate settings); adding one
   touches `LISTS`/`LIST_KINDS`, `ED`, both hosts' labels, `page.html`, `prepare-pcf.mjs` and
   `tests/support/lists.ts`. Time cut-offs come from `cutoffsFor` (src/core/settings.ts); the
-  built-in values must keep the legacy output.
+  built-in values must keep the legacy output. Each kind (`hx`, `pri`, `notRv`, `unrev`) is a
+  `CutoffSet` `{at, unit, style}`; old files' flat fields are converted in `setDirSettings`. The
+  first column of each kind keeps its legacy key (`cutoffKey` in src/core/wards.ts).
+  Directorates listed on the settings page and in the Ward directory drop-down come from
+  `knownDirectorates` (built-in `BUILTIN_DIRECTORATES` + Ward directory + settings);
+  `NO_DIRECTORATE` wards are only in All loaded wards.
   There is one built-in staffing table (`DEFAULT_STAFF_LAYOUT`); Surgery's legacy four-column
   table is its row in `data/directorate_settings.js` (pinned by settings.test.ts).
 - `check-no-network.mjs` reads `from "..."` / `import "..."` anywhere in a file as an import, so
@@ -53,3 +58,9 @@
   forename, x_number, dob, age and sex (`~~~~~`) and leave notes blank, in both products, so the text is the
   same with or without `deidentifyReport` (pinned by tests/unit/tracker.test.ts). The workbook itself
   (`Workload Tracker.xlsx`, git-ignored) holds staff and patient details – never commit it.
+- Rule-by-rule parser and figure tests build small synthetic reports with `tests/support/reports.ts`
+  (same columns as the mock fixtures): ward-list, review-list, ward-stats, reports, matching and
+  pages-util tests in `tests/unit/`.
+- `parity:private` currently reports a `.statusDom` difference in all four private scenarios, both
+  before and after the review-list column fix; compare captures in `tests/private/parity` before/after a
+  change to tell whether it changed anything.

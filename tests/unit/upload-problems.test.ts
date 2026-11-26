@@ -80,13 +80,15 @@ describe("upload problems", () => {
     );
     expect(top).toContain("&quot;scan.pdf&quot; has no readable text");
     expect(top).toContain(
-      "&quot;notes.txt&quot; isn't recognised as a Ward List or Review List report",
+      "&quot;notes.txt&quot; isn&#39;t recognised as a Ward List or Review List report",
     );
     expect(top).toContain(
       "&quot;Location&quot;, &quot;Medication&quot;, &quot;Px Date&quot;",
     );
     expect(top).toContain("Not read: &quot;email.msg&quot;");
-    expect(top).toContain("&quot;huge.pdf&quot; wasn't read: it is 25.0 MB");
+    expect(top).toContain(
+      "&quot;huge.pdf&quot; wasn&#39;t read: it is 25.0 MB",
+    );
     expect(top).not.toContain("Thumbs.db");
   });
 
@@ -107,7 +109,7 @@ describe("upload problems", () => {
       ),
     ]);
     expect(top).toMatch(
-      /&quot;surgicalreviewlist.txt&quot; \(review list, run 02\/11\/26 12:15\) wasn't used for \d+ of its \d+ wards: it wasn't run within 1 hr of their ward list/,
+      /&quot;surgicalreviewlist.txt&quot; \(review list, run 02\/11\/26 12:15\) wasn&#39;t used for \d+ of its \d+ wards: it wasn&#39;t run within 1 hr of their ward list/,
     );
   });
 

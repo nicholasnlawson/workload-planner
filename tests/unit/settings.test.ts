@@ -12,7 +12,12 @@ import {
   columnShown,
   createState,
   cutoffsFor,
+  directorateOptions,
   draftOf,
+  dsetChanges,
+  knownDirectorates,
+  NO_DIRECTORATE,
+  visibleWards,
   gridLayout,
   layoutGrid,
   loadList,
@@ -123,20 +128,20 @@ describe("directorate settings", () => {
       { directorate: "*", priHrs: 48 },
       { directorate: "Surgery", hxBands: [6, 12, 18, 24, 48], notRvDays: 14 },
     ]);
+    const pri48 = { at: [48], unit: "hrs", style: "bands" };
     expect(cutoffsFor(s, "Surgery")).toEqual({
-      hxBands: [6, 12, 18, 24, 48],
-      priHrs: 48,
-      notRvDays: 14,
-      unrevHrs: 48,
-      unrevDays: 7,
+      hx: { at: [6, 12, 18, 24, 48], unit: "hrs", style: "bands" },
+      pri: pri48,
+      notRv: { at: [14], unit: "days", style: "bands" },
+      unrev: BUILTIN_CUTOFFS.unrev,
     });
     expect(cutoffsFor(s, "Medicine")).toEqual({
       ...BUILTIN_CUTOFFS,
-      priHrs: 48,
+      pri: pri48,
     });
     // Directorate names are matched ignoring case; All loaded wards uses
     // the Default row
-    expect(cutoffsFor(s, "surgery").notRvDays).toBe(14);
+    expect(cutoffsFor(s, "surgery").notRv.at).toEqual([14]);
     expect(cutoffsFor(s, "__all")).toEqual(cutoffsFor(s, "Medicine"));
 
     const st = wardStats(s, s.wards.get("S1")!, cutoffsFor(s, "Surgery"));
@@ -201,15 +206,14 @@ describe("directorate settings", () => {
       ],
       "x",
     );
+    // An older file's unrevDays is read with the built-in 48 hrs
+    const unrev = { at: [48, 72], unit: "hrs", style: "over" };
     expect(s.dirSettings).toEqual([
       { directorate: "*" },
-      { directorate: "Medicine", unrevDays: 3, columns: {} },
+      { directorate: "Medicine", unrev, columns: {} },
     ]);
     expect(s.dsetProblems).toHaveLength(2);
-    expect(cutoffsFor(s, "Medicine")).toEqual({
-      ...BUILTIN_CUTOFFS,
-      unrevDays: 3,
-    });
+    expect(cutoffsFor(s, "Medicine")).toEqual({ ...BUILTIN_CUTOFFS, unrev });
   });
 
   it("the built-in staffing table survives being edited unchanged", () => {
@@ -302,58 +306,210 @@ describe("directorate settings", () => {
     expect(staffKeyFor("  Late Ward Cover! ")).toBe("box:late-ward-cover");
   });
 
-  it("the editor keeps the Default row first and checks the boxes", () => {
+  it("the editor lists the Default row, then every known directorate", () => {
     const s = state([
       { directorate: "Surgery", hxBands: [12, 24] },
       { directorate: "*", priHrs: 36 },
+      { directorate: "Theatres" },
     ]);
     const draft = draftOf(s, "dset");
-    expect(draft.map((r) => [r.directorate, r._fixed ?? false])).toEqual([
-      ["*", true],
-      ["Surgery", false],
+    expect(
+      draft.map((r) => [r.directorate, r._fixed ?? false, r._listed ?? false]),
+    ).toEqual([
+      ["*", true, false],
+      ["Care of the Elderly", false, true],
+      ["Emergency Care", false, true],
+      ["Medicine", false, true],
+      ["Paediatrics", false, true],
+      ["STDH", false, true],
+      ["Surgery", false, true],
+      // Added on the settings page: not built in or in the Ward directory
+      ["Theatres", false, false],
     ]);
-    expect(draft[1].hxBands).toBe("12, 24");
+    expect(draft[6].hx).toEqual({ at: [12, 24], unit: "hrs", style: "bands" });
+    expect(draft[3].hx).toBeUndefined();
+  });
 
-    const rows = [
-      ...draft,
-      { directorate: "Medicine", hxBands: "6 12, 48", unrevDays: " 3 " },
-      {
-        directorate: "Emergency Care",
-        columns: { pts: false },
-        staff: {
-          perRow: 1,
-          cells: [{ key: "coord", label: "Lead", note: "" }],
-        },
-      },
-    ];
+  it("the editor saves only the rows that set something, or are new names", () => {
+    const s = state([{ directorate: "*", priHrs: 36 }]);
+    const draft = draftOf(s, "dset");
+    const row = (n: string) => draft.find((r) => r.directorate === n)!;
+    row("Medicine").unrev = { at: [24, 72], unit: "hrs", style: "bands" };
+    row("Emergency Care").columns = { pts: false };
+    const rows = [...draft, { directorate: "Theatres", _new: true }];
     const ok = validateDraft("dset", rows, []);
     expect(ok.errors).toEqual([]);
     expect(ok.items).toEqual([
-      { directorate: "*", priHrs: 36 },
+      { directorate: "*", pri: { at: [36], unit: "hrs", style: "bands" } },
+      { directorate: "Emergency Care", columns: { pts: false } },
       {
-        directorate: "Emergency Care",
-        columns: { pts: false },
-        staff: { perRow: 1, cells: [{ key: "coord", label: "Lead" }] },
+        directorate: "Medicine",
+        unrev: { at: [24, 72], unit: "hrs", style: "bands" },
       },
-      { directorate: "Medicine", hxBands: [6, 12, 48], unrevDays: 3 },
-      { directorate: "Surgery", hxBands: [12, 24] },
+      { directorate: "Theatres" },
     ]);
+    // A name only the (unsaved) ward directory uses needs no row either
+    expect(
+      validateDraft(
+        "dset",
+        [{ directorate: "Wards X" }],
+        [{ directorate: "Wards X" }],
+      ).items,
+    ).toEqual([]);
 
+    const set = (at: unknown, unit = "hrs", style = "bands") => ({
+      at,
+      unit,
+      style,
+    });
     const bad = validateDraft(
       "dset",
       [
         draft[0],
-        { directorate: "A", hxBands: "24, 18" },
-        { directorate: "B", hxBands: "1.5" },
-        { directorate: "C", notRvDays: "0" },
-        { directorate: "D" },
-        { directorate: "d" },
+        { directorate: "A", hx: set([24, 18]) },
+        { directorate: "B", pri: set([0]) },
+        { directorate: "C", notRv: set([3], "weeks") },
+        { directorate: "D", unrev: set([1, 2, 3, 4, 5, 6, 7, 8, 9]) },
+        { directorate: "E", unrev: set([4], "hrs", "both") },
+        { directorate: "F" },
+        { directorate: "f" },
         { directorate: "*" },
-        { directorate: "", priHrs: "4" },
       ],
       [],
     );
-    expect(bad.errors).toHaveLength(6);
-    expect([...bad.bad]).toEqual([1, 2, 3, 5, 6, 7]);
+    expect([...bad.bad]).toEqual([1, 2, 3, 4, 5, 7, 8]);
+    // An Hx band may start at 0 hrs
+    expect(
+      validateDraft("dset", [{ directorate: "A", hx: set([0, 24]) }], [])
+        .errors,
+    ).toEqual([]);
+  });
+
+  it("old files' Unreviewed cut-offs take the missing one from the Default row", () => {
+    const s = state([
+      { directorate: "*", unrevHrs: 36, unrevDays: 14 },
+      { directorate: "Medicine", unrevHrs: 24 },
+      { directorate: "Surgery", unrevDays: 2 },
+    ]);
+    const over = (at: number[]) => ({ at, unit: "hrs", style: "over" });
+    expect(cutoffsFor(s, "__all").unrev).toEqual(over([36, 336]));
+    expect(cutoffsFor(s, "Medicine").unrev).toEqual(over([24, 336]));
+    expect(cutoffsFor(s, "Surgery").unrev).toEqual(over([36, 48]));
+    expect(buildText(s, view("__all")).split("\n")[0]).toContain(
+      "Unreviewed >36 hrs\tUnreviewed >14 days",
+    );
+  });
+
+  it("each kind can have several cut-offs, as bands or as overlapping columns", () => {
+    const s = state([
+      {
+        directorate: "Medicine",
+        pri: { at: [24, 48], unit: "hrs", style: "bands" },
+        notRv: { at: [3, 7], unit: "days", style: "bands" },
+        hx: { at: [12, 24], unit: "hrs", style: "over" },
+      },
+      {
+        directorate: "Surgery",
+        notRv: { at: [7, 14], unit: "days", style: "over" },
+        hx: { at: [1], unit: "days", style: "bands" },
+      },
+    ]);
+    const med = statCols(cutoffsFor(s, "Medicine"));
+    expect(med.map((c) => [c.key, c.text])).toEqual([
+      ["hx", "Hx"],
+      ["hx12o", "Hx >12 hrs"],
+      ["hx24o", "Hx >24 hrs"],
+      ["UQ", "UQ"],
+      ["Q", "Q"],
+      ["PRI", "PRI"],
+      ["pri24", "PRI 24-48 hrs"],
+      ["pri2", "PRI >48 hrs"],
+      ["TMR", "TMR"],
+      ["PRC", "PRC"],
+      ["notRv", "Not r/v 3-7 days"],
+      ["notRv2", "Not r/v >1 week"],
+      ["unrev", "Unreviewed"],
+      ["unrev48", "Unreviewed >48 hrs"],
+      ["unrev7", "Unreviewed >7 days"],
+    ]);
+    // PRI patients 30 and 60 hrs old; PRC 10 days ago; Hx at 14, 20, 30
+    // and 60 hrs (and 2 and 8, under every cut-off)
+    const st = wardStats(s, s.wards.get("A1")!, cutoffsFor(s, "Medicine"));
+    expect([st.hx12o, st.hx24o, st.pri24, st.pri2]).toEqual([4, 2, 1, 1]);
+    // Statuses 30 hrs, 60 hrs and 10 days old: only the PRC is over 3 days
+    expect([st.notRv, st.notRv2]).toEqual([0, 1]);
+
+    const sur = statCols(cutoffsFor(s, "Surgery"));
+    expect(
+      sur.filter((c) => c.group !== "Unreviewed items").map((c) => c.label),
+    ).toContain("Not r/v<br>&gt;2 weeks");
+    expect(sur.find((c) => c.key === "hx1d")?.label).toBe("&gt;1<br>day");
+    const st2 = wardStats(s, s.wards.get("S1")!, cutoffsFor(s, "Surgery"));
+    expect([st2.hx1d, st2.notRv, st2.notRv2]).toEqual([2, 1, 0]);
+  });
+
+  it("dsetChanges lists each change, old and new, with the new headings", () => {
+    const s = state([{ directorate: "*", priHrs: 36 }]);
+    const changes = dsetChanges(s, [
+      { directorate: "*" },
+      {
+        directorate: "Medicine",
+        pri: { at: [24, 48], unit: "hrs", style: "bands" },
+      },
+      { directorate: "Theatres" },
+    ]);
+    expect(changes).toEqual([
+      {
+        directorate: "Default",
+        lines: ["PRI patients: >36 hrs (bands) → built-in: >24 hrs (bands)"],
+        headings:
+          "Hx time bands: 18-24 hrs, 24-48 hrs, >48 hrs; PRI patients: >24 hrs; Patients not r/v: >1 week; Unreviewed meds: >48 hrs, >7 days",
+      },
+      {
+        directorate: "Medicine",
+        lines: ["PRI patients: same as Default → 24-48 hrs, >48 hrs (bands)"],
+        headings:
+          "Hx time bands: 18-24 hrs, 24-48 hrs, >48 hrs; PRI patients: 24-48 hrs, >48 hrs; Patients not r/v: >1 week; Unreviewed meds: >48 hrs, >7 days",
+      },
+      { directorate: "Theatres", lines: ["New directorate."], headings: "" },
+    ]);
+    expect(
+      dsetChanges(s, [{ directorate: "*", pri: s.dirSettings[0].pri }]),
+    ).toEqual([]);
+  });
+
+  it("wards with No directorate are only in All loaded wards", () => {
+    const s = state();
+    loadList(
+      s,
+      "dir",
+      [
+        { ward: "A1", display: "A1", specialty: "", directorate: "Medicine" },
+        {
+          ward: "S1",
+          display: "S1",
+          specialty: "",
+          directorate: NO_DIRECTORATE,
+        },
+      ],
+      "ward_directory.js",
+    );
+    expect(directorateOptions(s)).toEqual([
+      ["Medicine", "Medicine"],
+      ["__all", "All loaded wards"],
+    ]);
+    const codes = (sel: string) => visibleWards(s, sel).map((w) => w.code);
+    expect(codes("__all")).toEqual(["A1", "S1"]);
+    expect(codes("__none")).toEqual([]);
+    expect(codes(NO_DIRECTORATE)).toEqual([]);
+    expect(knownDirectorates(s, ["Theatres", "medicine"])).toEqual([
+      "Care of the Elderly",
+      "Emergency Care",
+      "Medicine",
+      "Paediatrics",
+      "STDH",
+      "Surgery",
+      "Theatres",
+    ]);
   });
 });

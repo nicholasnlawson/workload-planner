@@ -92,20 +92,23 @@ export interface Surgeon {
   mnemonic: string;
 }
 
-// Time cut-offs used by the workload table's columns
-export interface Cutoffs {
-  // Hx time bands: hours since admission where each band starts, in
-  // order (e.g. [18, 24, 48] gives 18-24 hrs, 24-48 hrs and >48 hrs)
-  hxBands: number[];
-  // PRI last updated more than this many hours before the report
-  priHrs: number;
-  // Status last reviewed more than this many days before the report
-  notRvDays: number;
-  // Unreviewed items prescribed more than this many hours / days before
-  // the review list was run
-  unrevHrs: number;
-  unrevDays: number;
+// The time cut-offs of one kind of workload table column: Hx (hours
+// since admission), PRI (hours since the PRI status), Not r/v (days since
+// the status was reviewed) or Unreviewed items (age of the prescription)
+export type CutoffKind = "hx" | "pri" | "notRv" | "unrev";
+// "bands": each cut-off starts a column that ends at the next one (18, 24,
+// 48 gives 18-24, 24-48 and >48); "over": each cut-off is its own "over"
+// column, so the counts overlap (48 hrs, 7 days gives >48 hrs and >7 days)
+export type CutoffStyle = "bands" | "over";
+export type CutoffUnit = "hrs" | "days";
+export interface CutoffSet {
+  // The cut-offs, in increasing order (one column each)
+  at: number[];
+  unit: CutoffUnit;
+  style: CutoffStyle;
 }
+// Time cut-offs used by the workload table's columns
+export type Cutoffs = Record<CutoffKind, CutoffSet>;
 
 // A directorate's saved settings (directorate "*" is the default used
 // for every directorate without its own entry, and for All loaded wards).

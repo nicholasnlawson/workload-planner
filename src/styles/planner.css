@@ -466,11 +466,106 @@
   white-space: nowrap;
   vertical-align: middle;
 }
-.wp-root table.ed th.c-priHrs,
-.wp-root table.ed th.c-notRvDays,
-.wp-root table.ed th.c-unrevHrs,
-.wp-root table.ed th.c-unrevDays {
-  width: 9%;
+.wp-root #dsetEdit tbody tr {
+  cursor: pointer;
+}
+.wp-root #dsetEdit tbody tr:hover td {
+  background: #f0f4f5;
+}
+.wp-root #dsetEdit td {
+  padding-top: 6px;
+  vertical-align: top;
+}
+.wp-root #dsetEdit td.name {
+  font-weight: bold;
+}
+.wp-root #dsetEdit td.inherit {
+  color: #768692;
+}
+/* Directorate settings pop-ups: a directorate's settings, and the check
+   before saving */
+.wp-root #dsetEditDialog,
+.wp-root #dsetSaveDialog {
+  border: none;
+  border-radius: 6px;
+  padding: 20px;
+  width: min(900px, 94vw);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+}
+.wp-root #dsetEditDialog::backdrop,
+.wp-root #dsetSaveDialog::backdrop {
+  background: rgba(0, 0, 0, 0.35);
+}
+.wp-root #dsetEditDialog h3,
+.wp-root #dsetSaveDialog h3 {
+  margin: 0 0 4px;
+}
+.wp-root .dset-ed-name {
+  display: block;
+  margin: 0 0 10px;
+}
+.wp-root .dset-ed-name[hidden] {
+  display: none;
+}
+.wp-root #dsetEdKinds fieldset {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  margin: 0 0 10px;
+  padding: 6px 10px;
+}
+.wp-root #dsetEdKinds legend {
+  font-weight: bold;
+  font-size: 13px;
+}
+.wp-root #dsetEdKinds .tip {
+  margin: 0 0 4px;
+  font-size: 13px;
+  color: #4c6272;
+}
+.wp-root #dsetEdKinds .cut-opts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  align-items: center;
+  margin: 6px 0 0;
+}
+.wp-root #dsetEdKinds .cut-opts input[type="number"] {
+  width: 5.5em;
+}
+.wp-root #dsetEdKinds .cut-inherit {
+  color: #4c6272;
+}
+.wp-root .dset-ed-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 0 0 10px;
+}
+.wp-root #dsetEdPreview {
+  overflow: auto;
+  margin: 4px 0 12px;
+}
+.wp-root table.dset-preview {
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.wp-root table.dset-preview th {
+  border: 1px solid #000;
+  padding: 2px 6px;
+  background: #e8edee;
+  text-align: center;
+}
+.wp-root #dsetSaveList {
+  max-height: 55vh;
+  overflow: auto;
+  margin: 0 0 12px;
+}
+.wp-root #dsetSaveList h4 {
+  margin: 10px 0 2px;
+}
+.wp-root #dsetSaveList ul {
+  margin: 0;
+  padding-left: 20px;
 }
 /* --- Main workload summary table styles ---
    Keeps the workload and staffing tables inside the white card: text wraps

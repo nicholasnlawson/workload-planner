@@ -181,3 +181,42 @@ The refactor keeps behaviour identical except:
     same whether or not the report was pseudonymised. Pinned by
     `tests/unit/tracker.test.ts`; the parity tests accept the button
     (`tests/support/accepted.ts`).
+13. Both versions: review list items whose drug names line up word for word
+    (e.g. the same drug for three or more patients) are read correctly. The
+    dose and directions columns are now found only from text that follows a
+    wide gap, so a word inside a drug name is no longer taken for a column:
+    three "Enoxaparin 40 MG/0.4 ML Syringe" items with a 40 MG dose used to
+    be read with the dose "40" and flagged as CRITICAL MEDS despite the
+    "dose is at or below 40 MG" exception. Reports without such items read
+    as before. Pinned by `tests/unit/review-list.test.ts`.
+14. Both versions: `esc()` also escapes single quotes (as `&#39;`), so report
+    text can't break out of a single-quoted attribute if one is added later.
+    The page shows the same text. The core's markup is compared to the legacy
+    goldens with `&#39;` turned back into `'` (`tests/support/accepted.ts`);
+    pinned by `tests/unit/escape.test.ts`.
+15. Both versions: the **Directorate settings** page lists every directorate:
+    the built-in ones (Care of the Elderly, Emergency Care, Medicine,
+    Paediatrics, STDH, Surgery: `BUILTIN_DIRECTORATES` in
+    src/core/constants.ts), those the Ward directory uses and any added with
+    **Add directorate**. Rows show what each uses (values from the Default
+    row or built in are grey). Clicking a row opens a pop-up with each kind
+    of column's time cut-offs, the default columns and the staffing table,
+    and a preview of the workload table headings. **Save** first shows every
+    change (old and new) and the headings it gives. A directorate that is
+    listed anyway is saved only if it sets something; an added one is
+    always saved, so it can be chosen in the Ward directory.
+16. Both versions: each kind of column (Hx, PRI, Not r/v, Unreviewed items)
+    has a list of up to 8 cut-offs, a unit (hrs or days) and a style:
+    bands, or "over" each cut-off (overlapping counts). Saved as
+    `hx`/`pri`/`notRv`/`unrev`: `{at, unit, style}`. The built-in values
+    give the legacy table (Unreviewed items is "over" 48 and 168 hrs; hours
+    of 7 days or more that are whole days are shown in days). Files saved
+    before this (`hxBands`, `priHrs`, `notRvDays`, `unrevHrs`, `unrevDays`)
+    are still read; their `unrevDays` becomes hours, so a value under 7
+    days is now shown in hours. The first column of each kind keeps its
+    key (`pri24`, `notRv`, `unrev48`, `unrev7`), so "Columns..." choices
+    carry over. Pinned by `tests/unit/settings.test.ts`.
+17. Both versions: the Ward directory's **Directorate** is a drop-down of the
+    known directorates, plus **No directorate** (`"(none)"`) for wards such
+    as test wards, which are then only in All loaded wards. The parity
+    tests accept the drop-down (`tests/support/accepted.ts`).

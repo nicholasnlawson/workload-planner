@@ -12,25 +12,43 @@
 //   problem rows in red, then the host saves the list.
 import {
   applySort,
+  BUILTIN_DIRECTORATES,
   builtinColumnShown,
   clean,
   cleanStaff,
   colGroups,
+  columnsSummary,
+  CUTOFF_KINDS,
+  CUTOFF_NAMES,
+  CUTOFF_STYLES,
+  CUTOFF_UNITS,
+  cutoffSetProblem,
+  cutoffSummary,
   DEFAULT_DIRECTORATE,
   draftCutoffs,
   draftOf,
+  dsetChanges,
   ED,
   esc,
   gridLayout,
+  hasOwnSettings,
+  knownDirectorates,
   layoutGrid,
   LIST_KINDS,
   loadList,
-  settingsPlaceholder,
+  MAX_CUTOFFS,
+  NO_DIRECTORATE,
+  staffSummary,
+  statCols,
   DEFAULT_STAFF_LAYOUT,
   staffHTML,
   staffKeyFor,
   staffProblem,
   validateDraft,
+  type CutoffKind,
+  type Cutoffs,
+  type CutoffSet,
+  type DirSettings,
   type DraftRow,
   type ListException,
   type ListKind,
@@ -120,35 +138,122 @@ export function setupEditors(d: EditorDeps) {
     edSetDirty(kind, false);
     $(kind + "Errs").innerHTML = "";
     edRender(kind);
-    // Directorate settings suggest the ward directory's directorates
-    if (kind === "dir") edSuggestions("dset");
+    // Directorate settings list the ward directory's directorates, and
+    // the ward directory offers the directorate settings' ones
+    if (kind === "dir") {
+      if (dirty.dset) syncDset();
+      else edReset("dset");
+    }
+    if (kind === "dset") edRender("dir");
+  }
+
+  // Adds rows for directorates the Ward directory now uses (keeping the
+  // unsaved changes on the Directorate settings page)
+  function syncDset() {
+    const listed = new Set(
+      [
+        ...BUILTIN_DIRECTORATES,
+        ...state.directory.map((x) => x.directorate),
+      ].map((n) => clean(n).toLowerCase()),
+    );
+    const have = new Set(drafts.dset.map((r) => dsetName(r).toLowerCase()));
+    for (const r of drafts.dset)
+      if (!r._fixed && listed.has(dsetName(r).toLowerCase())) r._listed = true;
+    for (const n of knownDirectorates(state))
+      if (!have.has(n.toLowerCase()))
+        drafts.dset.push({
+          directorate: n,
+          _listed: listed.has(n.toLowerCase()),
+        });
+    edRender("dset");
   }
 
   // Directorate settings: the Default row, and what a blank box uses
   const dsetDefault = () => drafts.dset.find((r) => r._fixed);
   const dsetName = (r: DraftRow) =>
     r._fixed ? DEFAULT_DIRECTORATE : clean(r.directorate);
-  const placeholder = (kind: ListKind, f: string, r: DraftRow) =>
-    kind === "dset" ? settingsPlaceholder(f, r, dsetDefault()) : "";
-  const colsSummary = (r: DraftRow) => {
-    const c = r.columns as Record<string, boolean> | undefined;
-    if (!c) return r._fixed ? "Built-in" : "Same as Default";
-    const hidden = Object.values(c).filter((v) => !v).length;
-    return hidden ? `Chosen (${hidden} hidden)` : "Chosen (all shown)";
-  };
   // A row's own staffing table (a new row's box starts as "")
   const staffOf = (r: DraftRow | undefined): StaffGrid | undefined =>
     r?.staff && typeof r.staff === "object"
       ? (r.staff as StaffGrid)
       : undefined;
-  const staffSummary = (r: DraftRow) => {
-    const g = staffOf(r);
-    if (!g) return r._fixed ? "Built-in" : "Same as Default";
-    const n = g.cells.filter((c) => !c.blank).length;
-    return `${n} box${n === 1 ? "" : "es"}, ${g.perRow} per row`;
-  };
+  const hasOwn = (r: DraftRow) => hasOwnSettings(r as Partial<DirSettings>);
+  // The cut-offs a row uses (its own, the Default row's, built in)
+  const rowCutoffs = (r: DraftRow) =>
+    draftCutoffs(r, r._fixed ? undefined : dsetDefault());
+
+  // Ward directory: the Directorate drop-down offers every known
+  // directorate (including ones added on the Directorate settings page but
+  // not saved yet) and "No directorate"
+  function directorateSelect(v: unknown, label: string) {
+    const cur = clean(v);
+    const names = knownDirectorates(
+      state,
+      drafts.dset.filter((r) => !r._fixed).map(dsetName),
+    );
+    if (cur && cur !== NO_DIRECTORATE && !names.includes(cur)) names.push(cur);
+    const opt = (value: string, text: string) =>
+      `<option value="${esc(value)}"${value === cur ? " selected" : ""}>${esc(text)}</option>`;
+    return `<select data-f="directorate" aria-label="${label}">${cur ? "" : '<option value="" selected>Choose&hellip;</option>'}${names
+      .map((n) => opt(n, n))
+      .join(
+        "",
+      )}${opt(NO_DIRECTORATE, "No directorate (All loaded wards only)")}</select>`;
+  }
+
+  // Directorate settings page: one row per directorate, with what it uses
+  // (values from the Default row or built in in grey); a click opens the
+  // directorate's pop-up
+  function renderDset(bad: Set<number>) {
+    const { fields, tips } = ED.dset;
+    const rows = drafts.dset;
+    const cell = (
+      r: DraftRow,
+      c: Cutoffs,
+      [f, , t]: (typeof fields)[number],
+    ) => {
+      if (f === "directorate")
+        return r._fixed
+          ? `<td class="fixed" title="Used for directorates without settings of their own, and for All loaded wards">Default</td>`
+          : `<td class="name">${esc(r.directorate)}</td>`;
+      const own = !!r[f];
+      const text =
+        t === "cut"
+          ? esc(cutoffSummary(f as CutoffKind, c[f as CutoffKind]))
+          : t === "cols"
+            ? columnsSummary(r.columns, r._fixed)
+            : staffSummary(r.staff, r._fixed);
+      return `<td${own ? "" : ' class="inherit"'}>${text}</td>`;
+    };
+    $("dsetEdit").innerHTML =
+      `<thead><tr><th></th>${fields
+        .map(
+          ([f, l]) =>
+            `<th class="c-${f}"${tips?.[f] ? ` title="${esc(tips[f])}"` : ""}>${l}</th>`,
+        )
+        .join("")}<th></th></tr></thead><tbody>` +
+      rows
+        .map((r, i) => {
+          const c = rowCutoffs(r);
+          const del = r._fixed
+            ? ""
+            : r._listed
+              ? hasOwn(r)
+                ? `<button type="button" class="icon del" data-act="clear" title="Remove ${esc(r.directorate)}'s own settings (it then uses the Default row's)">&times;</button>`
+                : ""
+              : `<button type="button" class="icon del" data-act="del" title="Delete this directorate">&times;</button>`;
+          return `<tr data-i="${i}" class="${bad.has(i) ? "bad" : r._new ? "new" : ""}"><td class="n">${i + 1}</td>${fields
+            .map((f) => cell(r, c, f))
+            .join(
+              "",
+            )}<td class="act"><button type="button" class="link" data-act="edit" title="Change these settings">Edit</button>${del}</td></tr>`;
+        })
+        .join("") +
+      "</tbody>";
+  }
 
   function edRender(kind: ListKind, bad = new Set<number>()) {
+    if (kind === "dset") return renderDset(bad);
     const { fields, ordered, label, rules, sortable } = ED[kind];
     const lists = ED[kind].lists || {};
     const rows = drafts[kind];
@@ -159,17 +264,11 @@ export function setupEditors(d: EditorDeps) {
         ? `<th class="c-${f} sortable" data-sort="${f}" title="Click to sort by ${l.toLowerCase()}">${l}<span class="arrow">${s && s.f === f ? (s.desc ? "&#9660;" : "&#9650;") : "&#8597;"}</span></th>`
         : `<th class="c-${f}"${ED[kind].tips?.[f] ? ` title="${esc(ED[kind].tips?.[f])}"` : ""}>${l}</th>`;
     const cell = (r: DraftRow, [f, l, wrap]: (typeof fields)[number]) => {
-      if (r._fixed && f === "directorate")
-        return `<td class="fixed" title="Used for directorates without their own row, and for All loaded wards">Default</td>`;
-      if (wrap === "cols")
-        return `<td class="cols"><button type="button" class="link" data-act="cols" title="Choose the columns shown by default">${colsSummary(r)}</button></td>`;
-      if (wrap === "staff")
-        return `<td class="cols"><button type="button" class="link" data-act="staff" title="Lay out the staffing table">${staffSummary(r)}</button></td>`;
+      if (wrap === "select") return `<td>${directorateSelect(r[f], l)}</td>`;
       if (wrap === "check")
         return `<td class="chk"><input type="checkbox" data-f="${f}"${r[f] === true ? " checked" : ""} aria-label="${l}"></td>`;
       if (wrap) return `<td>${growBox(`data-f="${f}"`, r[f], l)}</td>`;
-      const ph = placeholder(kind, f, r);
-      return `<td><input data-f="${f}" value="${esc(r[f])}" aria-label="${l}"${lists[f] ? ` list="${lists[f]}"` : ""}${ph ? ` placeholder="${esc(ph)}"` : ""}></td>`;
+      return `<td><input data-f="${f}" value="${esc(r[f])}" aria-label="${l}"${lists[f] ? ` list="${lists[f]}"` : ""}></td>`;
     };
     $(kind + "Edit").innerHTML =
       `<thead><tr><th></th>${fields.map(([f, l]) => th(f, l)).join("")}${rules ? '<th class="c-exc">Exceptions (not flagged when&hellip;)</th>' : ""}<th></th></tr></thead><tbody>` +
@@ -192,34 +291,13 @@ export function setupEditors(d: EditorDeps) {
     if (ED[kind].search) listFilter(kind);
   }
 
-  // Directorate settings: blank boxes show the Default row's values,
-  // which change as it is edited
-  const dsetPlaceholders = () =>
-    $("dsetEdit")
-      .querySelectorAll<HTMLInputElement>("tbody tr[data-i] input[data-f]")
-      .forEach((el) => {
-        const r = drafts.dset[Number(el.closest<HTMLElement>("tr")?.dataset.i)];
-        el.placeholder = placeholder("dset", el.dataset.f as string, r);
-      });
-
-  // Box suggestions (e.g. directorate, Part of, surgeon specialty): the
-  // values already in use (for directorate settings, the ward directory's
-  // directorates too)
+  // Box suggestions (e.g. Part of, surgeon specialty): the values
+  // already in use
   const edSuggestions = (kind: ListKind) =>
     Object.entries(ED[kind].lists || {}).forEach(
       ([f, id]) =>
         ($(id).innerHTML = [
-          ...new Set(
-            [
-              ...drafts[kind].map((r) => (r._fixed ? "" : clean(r[f]))),
-              ...(kind === "dset"
-                ? [
-                    ...state.directory.map((d) => d.directorate),
-                    ...drafts.dir.map((r) => clean(r.directorate)),
-                  ]
-                : []),
-            ].filter(Boolean),
-          ),
+          ...new Set(drafts[kind].map((r) => clean(r[f])).filter(Boolean)),
         ]
           .sort()
           .map((v) => `<option value="${esc(v)}">`)
@@ -230,8 +308,7 @@ export function setupEditors(d: EditorDeps) {
   // Ticks start from the row's own choice, then the Default row's, then
   // the built-in columns. Done keeps every tick in the row; "Use the
   // defaults" removes the row's choice.
-  function chooseColumns(i: number) {
-    const r = drafts.dset[i];
+  function chooseColumns(r: DraftRow, after: () => void) {
     const def = dsetDefault();
     const name = dsetName(r);
     const own = (r.columns || {}) as Record<string, boolean>;
@@ -276,11 +353,7 @@ export function setupEditors(d: EditorDeps) {
           );
         else if (d.returnValue === "reset") delete r.columns;
         else return;
-        edSetDirty("dset", true);
-        edRender("dset");
-        $("dsetEdit")
-          .querySelector<HTMLElement>(`tr[data-i="${i}"] [data-act="cols"]`)
-          ?.focus();
+        after();
       },
       { once: true },
     );
@@ -299,7 +372,10 @@ export function setupEditors(d: EditorDeps) {
   // box gets the key of a box elsewhere with the same label, or a new one.
   type WorkCell = StaffCell & { orig?: string };
   const staffDialog = $<HTMLDialogElement>("dsetStaffDialog");
-  let staffRow = -1;
+  // The row being laid out (the directorate pop-up's copy), and what to do
+  // when done
+  let staffRow: DraftRow = {};
+  let staffAfter = () => {};
   let staffWork: { perRow: number; cells: WorkCell[] } = {
     perRow: 1,
     cells: [],
@@ -319,7 +395,7 @@ export function setupEditors(d: EditorDeps) {
           m.set(label.toLowerCase(), { key: c.key, label });
       });
     add(builtinGrid());
-    drafts.dset.forEach((r) => add(staffOf(r)));
+    [staffRow, ...drafts.dset].forEach((r) => add(staffOf(r)));
     return m;
   }
   const withKeys = (known = knownKeys()): StaffGrid => ({
@@ -368,11 +444,12 @@ export function setupEditors(d: EditorDeps) {
       .join("");
     renderStaffPreview();
   }
-  function chooseStaff(i: number) {
-    const r = drafts.dset[i];
+  // i: the row's number on the page (-1 for a new directorate)
+  function chooseStaff(r: DraftRow, i: number, after: () => void) {
     const def = dsetDefault();
     const name = dsetName(r);
-    staffRow = i;
+    staffRow = r;
+    staffAfter = after;
     staffWork = workCopy(
       staffOf(r) ?? (r._fixed ? undefined : staffOf(def)) ?? builtinGrid(),
     );
@@ -405,15 +482,10 @@ export function setupEditors(d: EditorDeps) {
     staffDialog.showModal();
   }
   const finishStaff = (staff: StaffGrid | null) => {
-    const r = drafts.dset[staffRow];
-    if (staff) r.staff = staff;
-    else delete r.staff;
+    if (staff) staffRow.staff = staff;
+    else delete staffRow.staff;
     staffDialog.close();
-    edSetDirty("dset", true);
-    edRender("dset");
-    $("dsetEdit")
-      .querySelector<HTMLElement>(`tr[data-i="${staffRow}"] [data-act="staff"]`)
-      ?.focus();
+    staffAfter();
   };
   $("staffCells").addEventListener("input", (e) => {
     const t = e.target as HTMLInputElement;
@@ -496,6 +568,236 @@ export function setupEditors(d: EditorDeps) {
     finishStaff(cleanStaff(g));
   });
 
+  // --- A directorate's settings (the directorate pop-up) ---
+  // Works on a copy of the row: each kind of column either uses the
+  // Default row's cut-offs (the built-in ones for the Default row) or has
+  // its own number of cut-offs, unit, style and values. The preview shows
+  // the workload table headings they give. Done checks them and puts the
+  // copy back in the page (not saved until Save).
+  const edDialog = $<HTMLDialogElement>("dsetEditDialog");
+  let edIndex = -1; // -1: a new directorate
+  let work: DraftRow = {};
+  // The cut-off boxes as typed, for kinds with their own cut-offs
+  let typed: Partial<Record<CutoffKind, string[]>> = {};
+  const fromTyped = (k: CutoffKind) => {
+    const set = work[k] as CutoffSet;
+    const vals = typed[k] ?? [];
+    const bad = vals.some((v) => !/^\d+$/.test(v.trim()));
+    const out: CutoffSet = { ...set, at: vals.map((v) => Number(v)) };
+    return {
+      set: out,
+      problem: bad
+        ? "fill in every cut-off with a whole number"
+        : cutoffSetProblem(k, out),
+    };
+  };
+  // The row as it stands, leaving out kinds whose boxes can't be used yet
+  const workRow = (): DraftRow => {
+    const r: DraftRow = { ...work };
+    for (const k of CUTOFF_KINDS)
+      if (work[k]) {
+        const { set, problem } = fromTyped(k);
+        if (problem) delete r[k];
+        else r[k] = set;
+      }
+    return r;
+  };
+  const inherited = (k: CutoffKind) => {
+    const r = { ...work };
+    delete r[k];
+    return rowCutoffs(r)[k];
+  };
+  function headingsHTML(c: Cutoffs) {
+    const cols = statCols(c);
+    const groups: [string, number][] = [];
+    for (const col of cols)
+      if (groups.length && groups[groups.length - 1][0] === col.group)
+        groups[groups.length - 1][1]++;
+      else groups.push([col.group, 1]);
+    return `<table class="dset-preview"><thead><tr>${groups
+      .map(([g, n]) => `<th colspan="${n}">${g}</th>`)
+      .join(
+        "",
+      )}</tr><tr>${cols.map((col) => `<th>${col.label}</th>`).join("")}</tr></thead></table>`;
+  }
+  function renderEdPreview() {
+    $("dsetEdPreview").innerHTML = headingsHTML(rowCutoffs(workRow()));
+    for (const k of CUTOFF_KINDS) {
+      const el = $("dsetEdKinds").querySelector<HTMLElement>(
+        `fieldset[data-k="${k}"] .err`,
+      );
+      if (el) el.textContent = work[k] ? fromTyped(k).problem : "";
+    }
+    $("dsetEdCols").textContent = columnsSummary(work.columns, work._fixed);
+    $("dsetEdStaff").textContent = staffSummary(work.staff, work._fixed);
+  }
+  function renderEdKinds() {
+    const tips = ED.dset.tips || {};
+    const opts = (vals: [string, string][], cur: string, f: string) =>
+      `<select data-cf="${f}">${vals
+        .map(
+          ([v, t]) =>
+            `<option value="${v}"${v === cur ? " selected" : ""}>${t}</option>`,
+        )
+        .join("")}</select>`;
+    $("dsetEdKinds").innerHTML = CUTOFF_KINDS.map((k) => {
+      const own = work[k] as CutoffSet | undefined;
+      const from = work._fixed ? "built-in" : "Default row's";
+      const head = `<legend>${CUTOFF_NAMES[k]}</legend><p class="tip">${esc(tips[k])}</p><label><input type="checkbox" data-cf="inherit"${own ? "" : " checked"}> Use the ${from} cut-offs</label>`;
+      if (!own)
+        return `<fieldset data-k="${k}">${head} <span class="cut-inherit">(${esc(cutoffSummary(k, inherited(k)))})</span></fieldset>`;
+      const vals = typed[k] ?? [];
+      return `<fieldset data-k="${k}">${head}<div class="cut-opts"><label>Number of cut-offs: ${opts(
+        Array.from({ length: MAX_CUTOFFS }, (_, j): [string, string] => [
+          String(j + 1),
+          String(j + 1),
+        ]),
+        String(vals.length),
+        "n",
+      )}</label><label>Unit: ${opts(
+        CUTOFF_UNITS.map((u): [string, string] => [u, u]),
+        own.unit,
+        "unit",
+      )}</label><label>Style: ${opts(CUTOFF_STYLES, own.style, "style")}</label></div><div class="cut-opts">Cut-offs (${own.unit}, increasing): ${vals
+        .map(
+          (v, j) =>
+            `<input type="number" min="0" step="1" data-cf="at" data-j="${j}" value="${esc(v)}" aria-label="${CUTOFF_NAMES[k]} cut-off ${j + 1}">`,
+        )
+        .join("")}</div><div class="err"></div></fieldset>`;
+    }).join("");
+    renderEdPreview();
+  }
+  function openDset(i: number) {
+    edIndex = i;
+    const r: DraftRow =
+      i < 0 ? { directorate: "", _new: true } : drafts.dset[i];
+    work = JSON.parse(JSON.stringify(r)) as DraftRow;
+    typed = {};
+    for (const k of CUTOFF_KINDS)
+      if (work[k]) typed[k] = (work[k] as CutoffSet).at.map(String);
+    const name = r._fixed
+      ? "Default"
+      : clean(r.directorate) || "New directorate";
+    $("dsetEdTitle").textContent = `Directorate settings: ${name}`;
+    $("dsetEdFor").textContent = r._fixed
+      ? "Used for every directorate without settings of its own, and for All loaded wards and Not in directory. A kind of column left on the built-in cut-offs gives the table as it has always been."
+      : `Settings for ${name}. Anything left on the Default row's settings follows any later change to the Default row.`;
+    $("dsetEdNameRow").hidden = !r._new;
+    $<HTMLInputElement>("dsetEdName").value = clean(r.directorate);
+    $("dsetEdErr").innerHTML = "";
+    renderEdKinds();
+    edDialog.returnValue = "";
+    edDialog.showModal();
+    if (r._new) $("dsetEdName").focus();
+  }
+  $("dsetEdKinds").addEventListener("input", (e) => {
+    const t = e.target as HTMLInputElement;
+    const k = t.closest<HTMLElement>("fieldset[data-k]")?.dataset.k as
+      CutoffKind | undefined;
+    if (!k) return;
+    const f = t.dataset.cf;
+    if (f === "inherit") {
+      if (t.checked) {
+        delete work[k];
+        delete typed[k];
+      } else {
+        const set = inherited(k);
+        work[k] = { ...set, at: [...set.at] };
+        typed[k] = set.at.map(String);
+      }
+      renderEdKinds();
+      $("dsetEdKinds")
+        .querySelector<HTMLElement>(
+          `fieldset[data-k="${k}"] [data-cf="inherit"]`,
+        )
+        ?.focus();
+      return;
+    }
+    const set = work[k] as CutoffSet;
+    const vals = typed[k] ?? [];
+    if (f === "at") vals[Number(t.dataset.j)] = t.value;
+    else if (f === "n") {
+      const n = Number(t.value);
+      typed[k] = vals.slice(0, n);
+      while ((typed[k] as string[]).length < n) (typed[k] as string[]).push("");
+      renderEdKinds();
+      $("dsetEdKinds")
+        .querySelector<HTMLElement>(`fieldset[data-k="${k}"] [data-cf="n"]`)
+        ?.focus();
+      return;
+    } else if (f === "unit" || f === "style") {
+      (set as unknown as Record<string, string>)[f] = t.value;
+      if (f === "unit") renderEdKinds();
+    }
+    renderEdPreview();
+  });
+  $("dsetEdColsBtn").addEventListener("click", () =>
+    chooseColumns(work, renderEdPreview),
+  );
+  $("dsetEdStaffBtn").addEventListener("click", () =>
+    chooseStaff(work, edIndex, renderEdPreview),
+  );
+  $("dsetEdDone").addEventListener("click", () => {
+    const errors: string[] = [];
+    if (work._new) {
+      const name = clean($<HTMLInputElement>("dsetEdName").value);
+      work.directorate = name;
+      if (!name) errors.push("Give the directorate a name.");
+      else if (name === DEFAULT_DIRECTORATE || name === NO_DIRECTORATE)
+        errors.push(`"${name}" can't be used as a directorate name.`);
+      else if (
+        drafts.dset.some(
+          (r, j) =>
+            j !== edIndex && dsetName(r).toLowerCase() === name.toLowerCase(),
+        )
+      )
+        errors.push(`"${name}" is already listed.`);
+    }
+    for (const k of CUTOFF_KINDS)
+      if (work[k]) {
+        const { set, problem } = fromTyped(k);
+        if (problem) errors.push(`${CUTOFF_NAMES[k]}: ${problem}.`);
+        else work[k] = set;
+      }
+    if (errors.length) {
+      $("dsetEdErr").innerHTML =
+        `<ul class="err">${errors.map((x) => `<li>Not done: ${esc(x)}</li>`).join("")}</ul>`;
+      return;
+    }
+    if (edIndex < 0) drafts.dset.push(work);
+    else drafts.dset[edIndex] = work;
+    edDialog.close("done");
+    edSetDirty("dset", true);
+    edRender("dset");
+    edRender("dir");
+    const i = edIndex < 0 ? drafts.dset.length - 1 : edIndex;
+    $("dsetEdit")
+      .querySelector<HTMLElement>(`tr[data-i="${i}"] [data-act="edit"]`)
+      ?.focus();
+  });
+
+  // Save on the Directorate settings page first shows every change
+  function confirmDsetSave(changes: ReturnType<typeof dsetChanges>) {
+    $("dsetSaveList").innerHTML = changes
+      .map(
+        (c) =>
+          `<h4>${esc(c.directorate)}</h4><ul>${c.lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>${
+            c.headings
+              ? `<p class="legend">Its time cut-off columns: ${esc(c.headings)}</p>`
+              : ""
+          }`,
+      )
+      .join("");
+    const dlg = $<HTMLDialogElement>("dsetSaveDialog");
+    dlg.returnValue = "";
+    dlg.showModal();
+    return new Promise<boolean>((resolve) =>
+      dlg.addEventListener("close", () => resolve(dlg.returnValue === "save"), {
+        once: true,
+      }),
+    );
+  }
+
   // Critical medicines / high-risk conditions / surgeon mnemonics
   // search: hide rows whose text (name, aliases, exception values,
   // specialty, mnemonic) doesn't match (and, if ticked, those without
@@ -535,6 +837,14 @@ export function setupEditors(d: EditorDeps) {
       edRender(kind, bad);
       edMsg(kind, "Not saved: fix the rows in red first.", "err");
       return;
+    }
+    if (kind === "dset") {
+      const changes = dsetChanges(state, items);
+      if (!changes.length) {
+        edMsg(kind, "Nothing to save: no settings have changed.");
+        return;
+      }
+      if (!(await confirmDsetSave(changes))) return;
     }
     const r = await host.saveList(kind, items);
     if (!r.ok) {
@@ -576,7 +886,6 @@ export function setupEditors(d: EditorDeps) {
       }
       const parent = t.parentNode as HTMLElement;
       if (parent.classList.contains("grow")) parent.dataset.val = t.value;
-      if (kind === "dset" && r._fixed) dsetPlaceholders();
       if (!dirty[kind]) edSetDirty(kind, true);
     });
     // The wrapping boxes hold one line of text: Enter doesn't add a new line
@@ -602,12 +911,28 @@ export function setupEditors(d: EditorDeps) {
         return;
       }
       const b = target.closest<HTMLElement>("button[data-act]");
-      if (!b) return;
+      if (!b) {
+        // Directorate settings: a click on a row opens it
+        const tr = target.closest<HTMLElement>("tbody tr[data-i]");
+        if (kind === "dset" && tr) openDset(Number(tr.dataset.i));
+        return;
+      }
       const i = Number((b.closest("tr") as HTMLElement).dataset.i);
       const rows = drafts[kind];
       const r = rows[i];
-      if (b.dataset.act === "cols") return chooseColumns(i);
-      if (b.dataset.act === "staff") return chooseStaff(i);
+      if (b.dataset.act === "edit") return openDset(i);
+      if (b.dataset.act === "clear") {
+        if (
+          !(await d.askConfirm(
+            `Remove ${clean(r.directorate)}'s own settings? It then uses the Default row's. (Not saved until you click Save.)`,
+          ))
+        )
+          return;
+        for (const k of [...CUTOFF_KINDS, "columns", "staff"]) delete r[k];
+        edSetDirty(kind, true);
+        edRender(kind);
+        return;
+      }
       if (b.dataset.act === "xadd" || b.dataset.act === "xdel") {
         if (b.dataset.act === "xadd")
           (r.exceptions ||= []).push({
@@ -651,14 +976,14 @@ export function setupEditors(d: EditorDeps) {
   root.querySelectorAll<HTMLElement>("[data-ed-add]").forEach((b) =>
     b.addEventListener("click", () => {
       const kind = b.dataset.edAdd as ListKind;
+      if (kind === "dset") return openDset(-1);
       const row: DraftRow = Object.fromEntries(
         ED[kind].fields.map(([f]) => [f, ""]),
       );
       row._new = true;
-      // New wards go at the end (order matters), as do new directorates
-      // (after the Default row); new medicines and conditions at the top
-      // (the list is sorted when saved)
-      const atEnd = kind === "dir" || kind === "dset";
+      // New wards go at the end (order matters); new medicines and
+      // conditions at the top (the list is sorted when saved)
+      const atEnd = kind === "dir";
       if (atEnd) drafts[kind].push(row);
       else drafts[kind].unshift(row);
       edSetDirty(kind, true);

@@ -30,7 +30,7 @@ const SURGICAL =
 //    its column chooser), a line in the status box, and a note under the
 //    table's key when a directorate's time cut-offs aren't the built-in ones
 const DIR_SETTINGS =
-  /<button type="button" data-page="settings">[^<]*<\/button>|<section id="dsetPage"[\s\S]*?<\/section>|<dialog id="dsetColDialog">[\s\S]*?<\/dialog>|<dialog id="dsetStaffDialog">[\s\S]*?<\/dialog>| ?<span id="cutoffNote">[\s\S]*?<\/span>/g;
+  /<button type="button" data-page="settings">[^<]*<\/button>|<section id="dsetPage"[\s\S]*?<\/section>|<dialog id="dsetColDialog">[\s\S]*?<\/dialog>|<dialog id="dsetStaffDialog">[\s\S]*?<\/dialog>|<dialog id="dsetEditDialog">[\s\S]*?<\/dialog>|<dialog id="dsetSaveDialog">[\s\S]*?<\/dialog>| ?<span id="cutoffNote">[\s\S]*?<\/span>/g;
 // 5. The table's key and the notes on each editor page are collapsed
 //    drop-downs, set out one point per line (the key is reworded)
 const KEY_NEW = /<details class="key">[\s\S]*?<\/details>/g;
@@ -70,6 +70,26 @@ export const withoutDirSettings = (html: string): string =>
 // 7. The controls bar has a "Copy for Workload Tracker" button
 const TRACKER_BTN = / ?<button id="trackerBtn"[\s\S]*?<\/button>/g;
 
+// 9. The Ward directory's Directorate is a drop-down of the known
+//    directorates (and "No directorate") instead of a box with suggestions
+const DIR_SELECT =
+  /<select data-f="directorate" aria-label="Directorate">([\s\S]*?)<\/select>/g;
+const dirSelectAsBox = (html: string) =>
+  html.replace(
+    DIR_SELECT,
+    (_, opts: string) =>
+      `<input data-f="directorate" value="${/<option value="([^"]*)" selected="">/.exec(opts)?.[1] ?? ""}" aria-label="Directorate" list="dirDirectorates">`,
+  );
+const DIR_SUGGESTIONS =
+  / ?<datalist id="dirDirectorates">[\s\S]*?<\/datalist>/g;
+
+// 8. Apostrophes in escaped text are written as &#39; (so a single quote can't
+//    end a single-quoted attribute). The page shows the same text. The legacy
+//    goldens hold a plain apostrophe, so the core's markup is compared with
+//    the code turned back into one
+export const plainApostrophes = (html: string): string =>
+  html.replace(/&#39;/g, "'");
+
 const squash = (html: string | undefined) =>
   (html ?? "").replace(/\s+/g, " ").trim();
 const withoutNew = (html: string | undefined, target: string) =>
@@ -79,7 +99,8 @@ const withoutNew = (html: string | undefined, target: string) =>
       .replace(DIR_SETTINGS, "")
       .replace(KEY_NEW, "<KEY>")
       .replace(TRACKER_BTN, "")
-      .replace(target === "new-browser" ? ASK_DIALOG : /(?!)/g, ""),
+      .replace(target === "new-browser" ? ASK_DIALOG : /(?!)/g, "")
+      .replace(DIR_SELECT, dirSelectAsBox),
   );
 
 export function acceptedDifference(
@@ -91,7 +112,10 @@ export function acceptedDifference(
 ): boolean {
   if (RAW_ONLY.test(d.path)) return true;
   if (d.path === ".markup")
-    return withoutNew(got.markup, target) === oldKeys(squash(want.markup));
+    return (
+      withoutNew(got.markup, target) ===
+      squash(oldKeys(squash(want.markup)).replace(DIR_SUGGESTIONS, ""))
+    );
   if (d.path === ".editors.dirEdit")
     return (
       withoutNew(got.editors?.dirEdit, target) === squash(want.editors?.dirEdit)

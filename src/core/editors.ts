@@ -9,19 +9,26 @@
 // cleaned list, or the rows with problems. The critical medicines and
 // high-risk conditions editors work the same way; "rules" are the
 // exception types offered.
+import { BUILTIN_DIRECTORATES } from "./constants";
 import { COND_RULES, CRIT_RULES, type Rule } from "./lists";
 import {
   BUILTIN_CUTOFFS,
-  bandsProblem,
   cleanStaff,
-  CUTOFF_FIELDS,
-  cutoffProblem,
+  CUTOFF_KINDS,
+  CUTOFF_NAMES,
+  cutoffSetProblem,
   DEFAULT_DIRECTORATE,
-  parseBands,
+  describeCutoffs,
+  hasOwnSettings,
+  knownDirectorates,
+  mergedCutoffs,
   staffProblem,
 } from "./settings";
 import type {
+  CutoffKind,
   Cutoffs,
+  CutoffSet,
+  DirSettings,
   ListException,
   ListKind,
   StaffGrid,
@@ -34,8 +41,13 @@ export interface EditorConfig {
   page: string;
   // [field, heading, wraps onto more lines (or "check": a tick box,
   // "cols": a button choosing the default columns, "staff": a button
-  // laying out the staffing table)]
-  fields: [string, string, (boolean | "check" | "cols" | "staff")?][];
+  // laying out the staffing table, "cut": a kind's time cut-offs,
+  // "select": a drop-down)]
+  fields: [
+    string,
+    string,
+    (boolean | "check" | "cols" | "staff" | "cut" | "select")?,
+  ][];
   ordered?: boolean;
   rules?: Record<string, Rule<never>>;
   // ids of the search box and "only with exceptions" checkbox
@@ -56,12 +68,12 @@ export const ED: Record<ListKind, EditorConfig> = {
       ["ward", "Ward code"],
       ["display", "Display name"],
       ["specialty", "Specialty"],
-      ["directorate", "Directorate"],
+      ["directorate", "Directorate", "select"],
       ["partOf", "Part of (combined ward)"],
       ["surgical", "Surgical ward", "check"],
     ],
     ordered: true,
-    lists: { directorate: "dirDirectorates", partOf: "dirParts" },
+    lists: { partOf: "dirParts" },
   },
   crit: {
     label: "medicine",
@@ -102,26 +114,20 @@ export const ED: Record<ListKind, EditorConfig> = {
     page: "settings",
     fields: [
       ["directorate", "Directorate"],
-      ["hxBands", "Hx time bands (hrs each band starts)"],
-      ["priHrs", "PRI patients over (hrs)"],
-      ["notRvDays", "Patients not r/v over (days)"],
-      ["unrevHrs", "Unreviewed meds over (hrs)"],
-      ["unrevDays", "Unreviewed meds over (days)"],
+      ["hx", CUTOFF_NAMES.hx, "cut"],
+      ["pri", CUTOFF_NAMES.pri, "cut"],
+      ["notRv", CUTOFF_NAMES.notRv, "cut"],
+      ["unrev", CUTOFF_NAMES.unrev, "cut"],
       ["columns", "Default columns", "cols"],
       ["staff", "Staffing table", "staff"],
     ],
-    lists: { directorate: "dsetDirectorates" },
     tips: {
-      hxBands:
-        "Patients needing a history: the hours since admission at which each Hx column starts",
-      priHrs:
-        "Patients with status PRI last updated more than this many hours before the ward list (PRI >24 hrs column)",
-      notRvDays:
-        "Patients whose status was last reviewed more than this many days before the ward list (Not r/v >1 week column)",
-      unrevHrs:
-        "Unreviewed medicines (review list items) prescribed more than this many hours before the review list was run (Unreviewed items >48 hrs column)",
-      unrevDays:
-        "Unreviewed medicines (review list items) prescribed more than this many days before the review list was run (Unreviewed items >7 days column)",
+      hx: "Patients needing a history: the time since admission at which each Hx column starts",
+      pri: "Patients with status PRI, by how long ago the status was last updated (PRI >24 hrs column)",
+      notRv:
+        "Patients by how long ago their status was last reviewed (Not r/v >1 week column)",
+      unrev:
+        "Unreviewed medicines (review list items), by how long before the review list was run they were prescribed (Unreviewed items >48 hrs and >7 days columns)",
       columns: "The workload table columns everyone sees by default",
       staff:
         "The boxes shown above the workload table when 'Include staffing & pharmacist allocation' is ticked, and where each goes",
@@ -136,42 +142,118 @@ export interface DraftRow {
   _new?: boolean;
   // The directorate settings' default row (can't be renamed or deleted)
   _fixed?: boolean;
+  // A directorate settings row for a built-in directorate or one the Ward
+  // directory uses: always listed, so not saved unless it sets something
+  _listed?: boolean;
 }
 
-// The cut-offs a directorate settings row gives as typed (a box that is
-// blank or can't be used falls back to the default row, then built-in)
-export function draftCutoffs(
+// A directorate settings row's own cut-off sets (a kind it leaves out uses
+// the Default row's)
+const ownCutoffs = (r: DraftRow | undefined): Partial<Cutoffs> =>
+  Object.fromEntries(
+    CUTOFF_KINDS.filter((k) => r?.[k]).map((k) => [k, r?.[k]]),
+  ) as Partial<Cutoffs>;
+// The cut-offs a directorate settings row gives (then the Default row's,
+// then built in)
+export const draftCutoffs = (
   row: DraftRow,
   defaultRow: DraftRow | undefined,
-): Cutoffs {
-  const bands = (r: DraftRow | undefined) => {
-    const b = r && clean(r.hxBands) ? parseBands(r.hxBands) : null;
-    return b && !bandsProblem(b) ? b : undefined;
-  };
-  const num = (r: DraftRow | undefined, f: string) => {
-    const v = clean(r?.[f]);
-    return /^\d+$/.test(v) && !cutoffProblem(Number(v)) ? Number(v) : undefined;
-  };
-  const out: Cutoffs = {
-    ...BUILTIN_CUTOFFS,
-    hxBands: bands(row) ?? bands(defaultRow) ?? BUILTIN_CUTOFFS.hxBands,
-  };
-  for (const [f] of CUTOFF_FIELDS)
-    out[f] = num(row, f) ?? num(defaultRow, f) ?? BUILTIN_CUTOFFS[f];
-  return out;
+): Cutoffs => mergedCutoffs(ownCutoffs(row), ownCutoffs(defaultRow));
+
+// A kind's cut-offs in words with their style, e.g. "18-24 hrs, 24-48 hrs,
+// >48 hrs (bands)"
+export const cutoffSummary = (kind: CutoffKind, set: CutoffSet): string =>
+  `${describeCutoffs(kind, set)} (${set.style === "bands" ? "bands" : "over each"})`;
+// Summaries of a row's default columns and staffing table
+export function columnsSummary(c: unknown, fixed?: boolean): string {
+  if (!c || typeof c !== "object")
+    return fixed ? "Built-in" : "Same as Default";
+  const hidden = Object.values(c).filter((v) => !v).length;
+  return hidden ? `Chosen (${hidden} hidden)` : "Chosen (all shown)";
+}
+export function staffSummary(g: unknown, fixed?: boolean): string {
+  if (!g || typeof g !== "object")
+    return fixed ? "Built-in" : "Same as Default";
+  const grid = g as StaffGrid;
+  const n = grid.cells.filter((c) => !c.blank).length;
+  return `${n} box${n === 1 ? "" : "es"}, ${grid.perRow} per row`;
 }
 
-// What a blank box in the directorate settings uses: the default row's
-// value for a directorate, the built-in value for the default row
-export function settingsPlaceholder(
-  f: string,
-  row: DraftRow,
-  defaultRow: DraftRow | undefined,
-): string {
-  const inherited = row._fixed ? "" : clean(defaultRow?.[f]);
-  if (inherited) return inherited;
-  const b = BUILTIN_CUTOFFS[f as keyof typeof BUILTIN_CUTOFFS];
-  return Array.isArray(b) ? b.join(", ") : b === undefined ? "" : String(b);
+// What saving the directorate settings (after: the cleaned list) changes,
+// directorate by directorate
+// (Default first), for the "Save" check: each changed setting as "old ->
+// new", and the time cut-off column headings it gives
+export function dsetChanges(
+  s: State,
+  after: Record<string, unknown>[],
+): { directorate: string; lines: string[]; headings: string }[] {
+  const before = s.dirSettings;
+  // Listed anyway (built in or in the Ward directory), so never new
+  const listed = new Set(
+    [...BUILTIN_DIRECTORATES, ...s.directory.map((d) => d.directorate)].map(
+      (n) => clean(n).toLowerCase(),
+    ),
+  );
+  const find = (list: Partial<DirSettings>[], n: string) =>
+    list.find((d) => clean(d.directorate).toLowerCase() === n.toLowerCase());
+  const names = [
+    ...new Map(
+      [...before, ...(after as Partial<DirSettings>[])].map((d) => [
+        clean(d.directorate).toLowerCase(),
+        clean(d.directorate),
+      ]),
+    ).values(),
+  ].sort(
+    (a, b) =>
+      Number(b === DEFAULT_DIRECTORATE) - Number(a === DEFAULT_DIRECTORATE) ||
+      a.localeCompare(b, "en", { sensitivity: "base" }),
+  );
+  const defAfter = find(after as Partial<DirSettings>[], DEFAULT_DIRECTORATE);
+  return names.flatMap((n) => {
+    const fixed = n === DEFAULT_DIRECTORATE;
+    const b = find(before, n),
+      a = find(after as Partial<DirSettings>[], n);
+    const lines: string[] = [];
+    if (!b && a && !fixed && !listed.has(n.toLowerCase()))
+      lines.push("New directorate.");
+    if (b && !a && !fixed && hasOwnSettings(b))
+      lines.push("Its own settings are removed (it uses the Default row's).");
+    const same = (x: unknown, y: unknown) =>
+      JSON.stringify(x ?? null) === JSON.stringify(y ?? null);
+    const set = (d: Partial<DirSettings> | undefined, k: CutoffKind) =>
+      d?.[k]
+        ? cutoffSummary(k, d[k] as CutoffSet)
+        : fixed
+          ? `built-in: ${cutoffSummary(k, BUILTIN_CUTOFFS[k])}`
+          : "same as Default";
+    let cutChanged = false;
+    for (const k of CUTOFF_KINDS)
+      if (!same(b?.[k], a?.[k])) {
+        cutChanged = true;
+        lines.push(`${CUTOFF_NAMES[k]}: ${set(b, k)} → ${set(a, k)}`);
+      }
+    if (!same(b?.columns, a?.columns))
+      lines.push(
+        `Default columns: ${columnsSummary(b?.columns, fixed)} → ${columnsSummary(a?.columns, fixed)}`,
+      );
+    if (!same(b?.staff, a?.staff))
+      lines.push(
+        `Staffing table: ${staffSummary(b?.staff, fixed)} → ${staffSummary(a?.staff, fixed)}`,
+      );
+    if (!lines.length) return [];
+    const c = mergedCutoffs(a, fixed ? undefined : defAfter);
+    return [
+      {
+        directorate: fixed ? "Default" : n,
+        lines,
+        headings: cutChanged
+          ? CUTOFF_KINDS.map(
+              (k) => `${CUTOFF_NAMES[k]}: ${describeCutoffs(k, c[k])}`,
+            ).join("; ")
+          : "",
+      },
+    ];
+  });
 }
 
 // Names sort without their title (Mr, Mr., Miss / Mrs, Dr, ...)
@@ -202,23 +284,36 @@ export function applySort(
 // A fresh draft of a list, from what the planner has loaded
 export function draftOf(s: State, kind: ListKind): DraftRow[] {
   if (kind === "dset") {
-    const rows: DraftRow[] = s.dirSettings.map((d) => ({
-      directorate: d.directorate,
-      hxBands: d.hxBands ? d.hxBands.join(", ") : "",
-      ...Object.fromEntries(CUTOFF_FIELDS.map(([f]) => [f, d[f] ?? ""])),
-      columns: d.columns ? { ...d.columns } : undefined,
-      staff: d.staff ? cleanStaff(d.staff) : undefined,
-    }));
-    const i = rows.findIndex((r) => r.directorate === DEFAULT_DIRECTORATE);
-    const def =
-      i < 0
-        ? {
-            directorate: DEFAULT_DIRECTORATE,
-            hxBands: "",
-            ...Object.fromEntries(CUTOFF_FIELDS.map(([f]) => [f, ""])),
-          }
-        : rows.splice(i, 1)[0];
-    return [{ ...def, _fixed: true }, ...rows];
+    const entry = (n: string) =>
+      s.dirSettings.find(
+        (d) => d.directorate.toLowerCase() === n.toLowerCase(),
+      );
+    const row = (d: DirSettings | undefined, n: string): DraftRow => ({
+      directorate: n,
+      ...Object.fromEntries(
+        CUTOFF_KINDS.filter((k) => d?.[k]).map((k) => [
+          k,
+          { ...(d?.[k] as CutoffSet), at: [...(d?.[k] as CutoffSet).at] },
+        ]),
+      ),
+      columns: d?.columns ? { ...d.columns } : undefined,
+      staff: d?.staff ? cleanStaff(d.staff) : undefined,
+    });
+    const listed = new Set(
+      [...BUILTIN_DIRECTORATES, ...s.directory.map((d) => d.directorate)].map(
+        (n) => clean(n).toLowerCase(),
+      ),
+    );
+    return [
+      {
+        ...row(entry(DEFAULT_DIRECTORATE), DEFAULT_DIRECTORATE),
+        _fixed: true,
+      },
+      ...knownDirectorates(s).map((n) => ({
+        ...row(entry(n), n),
+        ...(listed.has(n.toLowerCase()) ? { _listed: true } : {}),
+      })),
+    ];
   }
   return kind === "dir"
     ? s.directory.map((d) => ({ ...d }))
@@ -293,25 +388,12 @@ export function validateDraft(
           `"${DEFAULT_DIRECTORATE}" is the default row's name; use the directorate's name.`,
         );
       item = { directorate };
-      const bands = clean(r.hxBands);
-      if (bands) {
-        const b = parseBands(bands);
-        const p = b ? bandsProblem(b) : "use whole numbers of hours";
-        if (p)
-          return fail(
-            `Hx time bands "${bands}": ${p} (e.g. 18, 24, 48 for 18-24, 24-48 and >48 hrs).`,
-          );
-        item.hxBands = b;
-      }
-      for (const [f, unit] of CUTOFF_FIELDS) {
-        const v = clean(r[f]);
-        if (!v) continue;
-        const n = /^\d+$/.test(v) ? Number(v) : NaN;
-        if (cutoffProblem(n))
-          return fail(
-            `${(ED.dset.fields.find((x) => x[0] === f) as [string, string])[1]} "${v}": use a whole number of ${unit} above 0.`,
-          );
-        item[f] = n;
+      for (const k of CUTOFF_KINDS) {
+        if (!r[k]) continue;
+        const p = cutoffSetProblem(k, r[k]);
+        if (p) return fail(`${CUTOFF_NAMES[k]}: ${p}.`);
+        const set = r[k] as CutoffSet;
+        item[k] = { at: [...set.at], unit: set.unit, style: set.style };
       }
       if (r.columns && typeof r.columns === "object")
         item.columns = { ...(r.columns as Record<string, boolean>) };
@@ -321,6 +403,21 @@ export function validateDraft(
         item.staff = cleanStaff(r.staff as StaffGrid);
       }
       key = directorate.toLowerCase();
+      // A directorate that is listed anyway needs no row of its own
+      if (
+        !r._fixed &&
+        !hasOwnSettings(item) &&
+        (r._listed ||
+          BUILTIN_DIRECTORATES.some((n) => n.toLowerCase() === key) ||
+          dirDraft.some((d) => clean(d.directorate).toLowerCase() === key))
+      ) {
+        if (seen.has(key))
+          return fail(
+            `"${directorate}" is already on row ${(seen.get(key) as number) + 1}.`,
+          );
+        seen.set(key, i);
+        return;
+      }
     } else {
       const name = clean(r.name);
       if (!name) return fail(`the ${ED[kind].label} name is missing.`);

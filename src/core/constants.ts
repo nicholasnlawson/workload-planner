@@ -37,6 +37,20 @@ export interface StaffLayout {
 }
 // Directorates whose wards count as Surgery (column defaults, surgical wards)
 export const SURGERY_DIRECTORATES = ["surgery"];
+// Directorates always listed on the Directorate settings page and in the
+// Ward directory's Directorate drop-down (with any others the Ward
+// directory uses or the settings page creates)
+export const BUILTIN_DIRECTORATES = [
+  "Care of the Elderly",
+  "Emergency Care",
+  "Medicine",
+  "Paediatrics",
+  "STDH",
+  "Surgery",
+];
+// Ward directory "No directorate" (e.g. test wards): the ward is under no
+// directorate, so it is shown only in All loaded wards
+export const NO_DIRECTORATE = "(none)";
 // Surgical wards (where medical boarders are found) are ticked on the Ward
 // directory page. A ward directory saved before that tick box existed has
 // no "surgical" values: then wards in SURGERY_DIRECTORATES and the ward
@@ -65,8 +79,10 @@ export const DEFAULT_STAFF_LAYOUT: StaffLayout = {
 //   CRITICAL_MEDS  = { "medications": [ {name, aliases: [...], exceptions?: [...]}, ... ] };
 //   HIGH_RISK_CONDITIONS = { "conditions": [ {name, aliases: [...], exceptions?: [...]}, ... ] };
 //   SURGEON_MNEMONICS = { "surgeons": [ {name, specialty, mnemonic}, ... ] };
-//   DIRECTORATE_SETTINGS = { "directorates": [ {directorate, hxBands?: [...], priHrs?, notRvDays?,
-//                            unrevHrs?, unrevDays?, columns?: {key: true/false},
+//   DIRECTORATE_SETTINGS = { "directorates": [ {directorate, hx?, pri?, notRv?, unrev?
+//                            (each {at: [...], unit: "hrs"/"days", style: "bands"/"over"};
+//                            older files: hxBands, priHrs, notRvDays, unrevHrs, unrevDays),
+//                            columns?: {key: true/false},
 //                            staff?: {perRow, cells: [{key, label, note?} or {blank: true}, ...]}}, ... ] };
 export const LISTS: Record<
   ListKind,

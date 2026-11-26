@@ -65,15 +65,20 @@ function splitMed(name: string, rest: string[]) {
   };
 }
 // The dose and directions columns start at the same x on every row of
-// a report. Finds the two start positions shared by the most rows
-// (ignoring each row's drug name start), or null if they aren't clear.
+// a report. Finds the two start positions shared by the most rows, or
+// null if they aren't clear. Only text after a wide gap can start a
+// column (starts: each row's text starts after a wide gap, not counting
+// its drug name), so words inside drug names that line up from row to
+// row (e.g. the same drug for several patients) aren't taken for one.
 // Needed because letter-spaced PDF drug names can fill their column,
-// leaving no wide gap before the dose.
-function medColumns(medRows: [ReviewItem, Part[]][]): number[] | null {
+// leaving no wide gap before the dose on those rows.
+function medColumns(
+  medRows: [ReviewItem, Part[], number[]][],
+): number[] | null {
   if (medRows.length < 3) return null;
   const counts = new Map<number, number>();
-  for (const [, parts] of medRows)
-    new Set(parts.slice(1).map((q) => Math.round(q.x / 2))).forEach((k) =>
+  for (const [, , starts] of medRows)
+    new Set(starts.map((x) => Math.round(x / 2))).forEach((k) =>
       counts.set(k, (counts.get(k) || 0) + 1),
     );
   const top = [...counts]
@@ -153,8 +158,9 @@ export function parseReview(
     wards: [],
   };
   pages = unspacePages(pages);
-  // Each item with its medication-area parts, for the column check below
-  const medRows: [ReviewItem, Part[]][] = [];
+  // Each item with its medication-area parts and where its dose or
+  // directions text starts after a wide gap, for the column check below
+  const medRows: [ReviewItem, Part[], number[]][] = [];
   for (const rows of pages) {
     let locX: number | null = null,
       medX: number | null = null,
@@ -204,7 +210,8 @@ export function parseReview(
       // Medication text runs from after the location (text reports don't
       // line up with the Medication header) to the end of the column. It
       // holds the drug name, dose and directions, separated by wide gaps.
-      const segs: string[][] = [];
+      const segs: string[][] = [],
+        starts: number[] = [];
       const end0 = medEnd;
       const medParts =
         mxx != null
@@ -218,7 +225,10 @@ export function parseReview(
       if (mxx != null) {
         let end: number | null = null;
         for (const q of medParts) {
-          if (end == null || q.x - end > 4 * cw) segs.push([]);
+          if (end == null || q.x - end > 4 * cw) {
+            if (end != null) starts.push(q.x);
+            segs.push([]);
+          }
           segs[segs.length - 1].push(q.s);
           end = q.x + (q.w || q.s.length * cw);
         }
@@ -232,7 +242,7 @@ export function parseReview(
         type: px[4] || "",
         ...splitMed(name, rest),
       });
-      medRows.push([out.items[out.items.length - 1], medParts]);
+      medRows.push([out.items[out.items.length - 1], medParts, starts]);
     }
   }
   const cols = medColumns(medRows);

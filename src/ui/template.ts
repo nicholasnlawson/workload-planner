@@ -50,6 +50,7 @@ export const buildTemplate = (t: TemplateText): string => `<header>
       Sets each ward's display name, specialty and directorate, the order of the workload table and the ward codes copied for EMR reports.<br>
       The <b>Ward code</b> must match the code printed on the reports exactly (e.g. <b>EAU:1-3</b>). Use the arrows to change the order.<br>
       Wards split across several reports can be shown as one: give each part the same <b>Part of</b> name (e.g. <b>EAU</b> for EAU-SR, EAU:1-3 and EAU:4-6; capitals and spacing don't matter) and their patients and unreviewed items are combined under that name, in the position of the first part. Leave it blank for a ward that stands alone.<br>
+      Choose each ward's <b>Directorate</b> from the list (add a new directorate on the Directorate settings page first). Choose <b>No directorate</b> for wards such as test wards: they are then shown only in <b>All loaded wards</b>.<br>
       Tick <b>Surgical ward</b> for wards where medical boarders should be found (patients whose consultant isn't on the Surgeon mnemonics list).<br>
       Changes take effect for everyone ${t.savedAs.dir}
       </div>
@@ -66,7 +67,6 @@ export const buildTemplate = (t: TemplateText): string => `<header>
     </div>
     <div class="ed-errs" id="dirErrs"></div>
     <div class="ed-scroll"><table class="ed" id="dirEdit"></table></div>
-    <datalist id="dirDirectorates"></datalist>
     <datalist id="dirParts"></datalist>
   </section>
 
@@ -211,12 +211,11 @@ export const buildTemplate = (t: TemplateText): string => `<header>
     <details class="key">
       <summary>Notes on directorate settings</summary>
       <div class="legend">
-      Sets each directorate's <b>default columns</b> in the workload table and the <b>time cut-offs</b> its columns use.<br>
-      The <b>Default</b> row is used for every directorate without a row of its own, for any box left blank in a directorate's row, and for <b>All loaded wards</b> and <b>Not in directory</b>; a blank box shows the value it will use in grey.<br>
-      The <b>Directorate</b> must match a directorate name in the Ward directory.<br>
-      <b>Hx time bands</b> are the hours since admission at which each Hx column starts, separated by commas: <b>18, 24, 48</b> gives the columns 18&ndash;24 hrs, 24&ndash;48 hrs and &gt;48 hrs, and <b>6, 12, 18, 24, 48</b> adds 6&ndash;12 and 12&ndash;18 hrs (Hx Total also counts patients admitted less than the first number of hours ago).<br>
-      <b>PRI patients over</b> and <b>Patients not r/v over</b> count patients: they set the PRI &gt;24 hrs and Not r/v &gt;1 week columns.<br>
-      The two <b>Unreviewed meds over</b> boxes count unreviewed medicines (review list items): they set the Unreviewed items &gt;48 hrs and &gt;7 days columns (and the count in brackets in Patient details).<br>
+      Sets each directorate's <b>default columns</b> in the workload table, the <b>time cut-offs</b> its columns use and its <b>staffing table</b>. Click a row (or <b>Edit</b>) to change it; <b>Save</b> shows every change before saving.<br>
+      Every directorate is listed: the built-in ones, those used in the Ward directory and any added with <b>Add directorate</b> (which can then be chosen in the Ward directory).<br>
+      The <b>Default</b> row is used for every directorate without settings of its own, for anything a directorate leaves as <b>Same as Default</b>, and for <b>All loaded wards</b> and <b>Not in directory</b>; values a row takes from elsewhere are shown in grey.<br>
+      Each kind of column (<b>Hx time bands</b>, <b>PRI patients</b>, <b>Patients not r/v</b>, <b>Unreviewed meds</b>) has its own cut-offs: how many there are (one column each), their unit (hrs or days), and their style. <b>Bands</b> run from each cut-off up to the next: <b>18, 24, 48</b> hrs gives 18&ndash;24 hrs, 24&ndash;48 hrs and &gt;48 hrs. <b>Over each cut-off</b> gives one &ldquo;over&rdquo; column per cut-off, so the counts overlap: <b>48, 168</b> hrs gives &gt;48 hrs and &gt;7 days (as Unreviewed items always has).<br>
+      Hx counts patients needing a history by hours since admission (Hx Total also counts those admitted less than the first cut-off ago); PRI counts PRI patients by the age of their status; Not r/v counts patients by how long ago their status was reviewed; Unreviewed meds counts review list items by how long before the review list they were prescribed (the first cut-off also sets the count in brackets in Patient details). Hours of 7 days or more that are whole days are shown in days.<br>
       <b>Default columns</b> chooses the columns everyone sees for the directorate; anyone can still change them on their own computer with <b>Columns&hellip;</b> on the Workload table page.<br>
       <b>Staffing table</b> lays out the boxes shown above the table when <b>Include staffing &amp; pharmacist allocation</b> is ticked: their labels, how many go in each row, their order, and grey blank cells.<br>
       Changes take effect for everyone ${t.savedAs.dset}
@@ -236,8 +235,68 @@ export const buildTemplate = (t: TemplateText): string => `<header>
     </div>
     <div class="ed-errs" id="dsetErrs"></div>
     <div class="ed-scroll"><table class="ed" id="dsetEdit"></table></div>
-    <datalist id="dsetDirectorates"></datalist>
   </section>
+
+  <!--
+    POP-UP DIALOG: A DIRECTORATE'S SETTINGS
+    Opened by clicking a row (or Edit) on the Directorate settings page, and
+    by "Add directorate". Sets each kind of column's time cut-offs (how
+    many, their unit, bands or "over" columns) with a preview of the
+    workload table headings, and opens the default columns and staffing
+    table pop-ups. Done keeps the changes in the page until Save.
+  -->
+  <dialog id="dsetEditDialog">
+    <form method="dialog">
+      <h3 id="dsetEdTitle"></h3>
+      <p class="legend" id="dsetEdFor"></p>
+      <label id="dsetEdNameRow" class="dset-ed-name"
+        >Directorate name:
+        <input id="dsetEdName" autocomplete="off" aria-label="Directorate name"
+      /></label>
+      <div id="dsetEdKinds"></div>
+      <div class="dset-ed-more">
+        <div>
+          <b>Default columns:</b> <span id="dsetEdCols"></span>
+          <button type="button" class="btn small" id="dsetEdColsBtn">
+            Choose&hellip;
+          </button>
+        </div>
+        <div>
+          <b>Staffing table:</b> <span id="dsetEdStaff"></span>
+          <button type="button" class="btn small" id="dsetEdStaffBtn">
+            Lay out&hellip;
+          </button>
+        </div>
+      </div>
+      <div class="legend"><b>Preview: the workload table headings</b></div>
+      <div id="dsetEdPreview"></div>
+      <div class="ed-errs" id="dsetEdErr"></div>
+      <div class="btns">
+        <button type="button" id="dsetEdDone" class="btn primary">Done</button>
+        <button value="cancel" class="btn">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!--
+    POP-UP DIALOG: CHECK THE DIRECTORATE SETTINGS BEFORE SAVING
+    Opened by Save on the Directorate settings page: every change, old and
+    new, and the column headings each changed directorate will have.
+  -->
+  <dialog id="dsetSaveDialog">
+    <form method="dialog">
+      <h3>Save these directorate settings?</h3>
+      <p class="legend">
+        Saving changes the workload table for everyone using these
+        directorates.
+      </p>
+      <div id="dsetSaveList"></div>
+      <div class="btns">
+        <button value="save" class="btn primary">Save</button>
+        <button value="cancel" class="btn">Cancel</button>
+      </div>
+    </form>
+  </dialog>
 
   <!--
     POP-UP DIALOG: A DIRECTORATE'S STAFFING TABLE

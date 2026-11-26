@@ -13,9 +13,11 @@
 // - Patients whose status has not been updated for >1 week ("notRv").
 // - Unreviewed prescription items from the Review List ("unrev"), plus
 //   how many were prescribed >48 hrs and >7 days before the report ran.
+// - Wards with "No directorate" in the Ward directory are only shown in
+//   All loaded wards.
 // The time cut-offs can be changed for each directorate (see settings.ts).
 import {
-  DAY_MS,
+  NO_DIRECTORATE,
   PALETTE,
   DEFAULT_STAFF_LAYOUT,
   SURGERY_DIRECTORATES,
@@ -27,12 +29,16 @@ import { fresh } from "./reports";
 import {
   BUILTIN_CUTOFFS,
   columnDefaultsFor,
+  cutoffHrs,
+  cutoffRanges,
   DEFAULT_DIRECTORATE,
   staffGridFor,
 } from "./settings";
 import type {
   ColumnPrefs,
+  CutoffKind,
   Cutoffs,
+  CutoffSet,
   DirEntry,
   StaffCell,
   StaffGrid,
@@ -58,72 +64,75 @@ export interface StatCol {
   zero?: boolean;
   rev?: boolean;
 }
-// A number of days as shown in headings: "1 week", "2 weeks", "3 days"
-const daysText = (d: number) =>
-  d % 7 === 0
-    ? `${d / 7} week${d === 7 ? "" : "s"}`
-    : `${d} day${d === 1 ? "" : "s"}`;
 // Column key of the Hx time band starting at h hours
 export const hxBandKey = (h: number): string => `hx${h}`;
+// Keys of the PRI, Not r/v and Unreviewed items columns: the legacy keys
+// for the first ones (whatever their cut-off is, so "Columns..." choices
+// carry over), then the kind and its number
+const AGE_KEYS: Record<Exclude<CutoffKind, "hx">, string[]> = {
+  pri: ["pri24"],
+  notRv: ["notRv"],
+  unrev: ["unrev48", "unrev7"],
+};
+export function cutoffKey(kind: CutoffKind, set: CutoffSet, i: number): string {
+  if (kind === "hx")
+    return (
+      hxBandKey(set.at[i]) +
+      (set.unit === "days" ? "d" : "") +
+      (set.style === "over" ? "o" : "")
+    );
+  return AGE_KEYS[kind][i] ?? `${kind}${i + 1}`;
+}
+// Columns of a kind that an age falls in (age in hrs for Hx, which counts
+// from the cut-off on; in ms for the others, which count strictly over it)
+function cutoffHits(kind: CutoffKind, set: CutoffSet, age: number): number[] {
+  const scale = kind === "hx" ? 1 : 3600e3;
+  const over = (i: number) =>
+    kind === "hx"
+      ? age >= cutoffHrs(set, i) * scale
+      : age > cutoffHrs(set, i) * scale;
+  const all = set.at.map((_, i) => i).filter(over);
+  return set.style === "over" ? all : all.slice(-1);
+}
 // Defines the statistical columns shown after "Pts." in the workload table.
 // Columns with the same "group" share a merged top header cell. The Hx
-// time bands and the age columns follow the directorate's cut-offs; the
-// keys of the age columns (pri24, notRv, unrev48, unrev7) stay the same
-// whatever their cut-off is.
+// time bands and the age columns follow the directorate's cut-offs.
 export function statCols(c: Cutoffs = BUILTIN_CUTOFFS): StatCol[] {
   const H = "Hx.",
-    R = "Review status";
-  const b = c.hxBands;
+    R = "Review status",
+    U = "Unreviewed items";
+  const cols = (
+    kind: CutoffKind,
+    group: string,
+    html: (r: string, word: string) => string,
+    text: string,
+    rev?: boolean,
+  ): StatCol[] =>
+    cutoffRanges(kind, c[kind]).map((r, i) => ({
+      key: cutoffKey(kind, c[kind], i),
+      label: html(r.html, r.word),
+      text: `${text} ${r.text} ${r.word}`,
+      group,
+      ...(rev ? { rev } : {}),
+    }));
+  const status = (key: string): StatCol => ({
+    key,
+    label: key,
+    text: key,
+    group: R,
+  });
   return [
     { key: "hx", label: "Total", text: "Hx", group: H, zero: true },
-    ...b.map((h, i) =>
-      i + 1 < b.length
-        ? {
-            key: hxBandKey(h),
-            label: `${h}&ndash;${b[i + 1]}<br>hrs`,
-            text: `Hx ${h}-${b[i + 1]} hrs`,
-            group: H,
-          }
-        : {
-            key: hxBandKey(h),
-            label: `&gt;${h}<br>hrs`,
-            text: `Hx >${h} hrs`,
-            group: H,
-          },
-    ),
-    ...[
-      ["UQ"],
-      ["Q"],
-      ["PRI"],
-      ["pri24", `PRI<br>&gt;${c.priHrs} hrs`, `PRI >${c.priHrs} hrs`],
-      ["TMR"],
-      ["PRC"],
-      [
-        "notRv",
-        `Not r/v<br>&gt;${daysText(c.notRvDays)}`,
-        `Not r/v >${daysText(c.notRvDays)}`,
-      ],
-    ].map(([key, label = key, text = key]) => ({
-      key,
-      label,
-      text,
-      group: R,
-    })),
-    ...[
-      ["unrev", "Total", "Unreviewed"],
-      ["unrev48", `&gt;${c.unrevHrs}<br>hrs`, `Unreviewed >${c.unrevHrs} hrs`],
-      [
-        "unrev7",
-        `&gt;${c.unrevDays}<br>day${c.unrevDays === 1 ? "" : "s"}`,
-        `Unreviewed >${c.unrevDays} day${c.unrevDays === 1 ? "" : "s"}`,
-      ],
-    ].map(([key, label, text]) => ({
-      key,
-      label,
-      text,
-      group: "Unreviewed items",
-      rev: true,
-    })),
+    ...cols("hx", H, (r, w) => `${r}<br>${w}`, "Hx"),
+    status("UQ"),
+    status("Q"),
+    status("PRI"),
+    ...cols("pri", R, (r, w) => `PRI<br>${r} ${w}`, "PRI"),
+    status("TMR"),
+    status("PRC"),
+    ...cols("notRv", R, (r, w) => `Not r/v<br>${r} ${w}`, "Not r/v"),
+    { key: "unrev", label: "Total", text: "Unreviewed", group: U, rev: true },
+    ...cols("unrev", U, (r, w) => `${r}<br>${w}`, "Unreviewed", true),
   ];
 }
 
@@ -139,16 +148,19 @@ export function wardStats(
   w: Ward,
   c: Cutoffs = BUILTIN_CUTOFFS,
 ): WardStats {
-  const bands = c.hxBands;
+  const keys = (k: CutoffKind) => c[k].at.map((_, i) => cutoffKey(k, c[k], i));
+  const count = (k: CutoffKind, age: number) => {
+    for (const i of cutoffHits(k, c[k], age)) st[keys(k)[i]]++;
+  };
   const st: Record<string, number> & {
     unknown: string[];
     noAdmit: string[];
   } = {
     pts: w.patients.length,
     hx: 0,
-    ...Object.fromEntries(bands.map((h) => [hxBandKey(h), 0])),
-    pri24: 0,
-    notRv: 0,
+    ...Object.fromEntries(
+      (["hx", "pri", "notRv"] as const).flatMap(keys).map((k) => [k, 0]),
+    ),
     unknown: [],
     noAdmit: [],
   } as never;
@@ -160,35 +172,24 @@ export function wardStats(
       if (code) st.unknown.push(`${p.bed} (${code})`);
       const hrs = hoursIn(p, w);
       if (hrs == null) st.noAdmit.push(p.bed);
-      else {
-        const band = [...bands].reverse().find((h) => hrs >= h);
-        if (band !== undefined) st[hxBandKey(band)]++;
-      }
+      else count("hx", hrs);
       continue;
     }
     const status = p.status as NonNullable<Patient["status"]>;
     st[code]++;
-    if (
-      code === "PRI" &&
-      ms(w.reportDate) - ms(status.date) > c.priHrs * 3600e3
-    )
-      st.pri24++;
-    if (
-      w.reportDate &&
-      ms(w.reportDate) - ms(status.date) > c.notRvDays * DAY_MS
-    )
-      st.notRv++;
+    const age = ms(w.reportDate) - ms(status.date);
+    if (code === "PRI") count("pri", age);
+    if (w.reportDate) count("notRv", age);
   }
   const out = st as unknown as WardStats & Record<string, number>;
   const rv = combined(s).reviews.get(w.code);
   out.revMissing = !rv;
-  out.unrev = out.unrev48 = out.unrev7 = 0;
+  out.unrev = 0;
+  for (const k of keys("unrev")) out[k] = 0;
   if (rv)
     for (const it of rv.items) {
-      const age = ms(it.rd || rv.reportDate || w.reportDate) - ms(it.px);
       out.unrev++;
-      if (age > c.unrevHrs * 3600e3) out.unrev48++;
-      if (age > c.unrevDays * DAY_MS) out.unrev7++;
+      count("unrev", ms(it.rd || rv.reportDate || w.reportDate) - ms(it.px));
     }
   return out;
 }
@@ -344,7 +345,7 @@ export function visibleWards(s: State, sel: string): ShownWard[] {
       const d = dirEntry(s, c);
       if (sel === "__all") return true;
       if (sel === "__none") return !d;
-      return d && d.directorate === sel;
+      return d && d.directorate === sel && sel !== NO_DIRECTORATE;
     })
     .sort(
       (a, b) =>
@@ -534,14 +535,16 @@ export function colGroups(
 }
 
 // Options for the "Directorate:" drop-down: every directorate in the
-// loaded reports, then "Not in directory" and "All loaded wards"
+// loaded reports, then "Not in directory" and "All loaded wards" (wards
+// with "No directorate" are only in All loaded wards)
 export function directorateOptions(s: State): [string, string][] {
   const dirs: string[] = [];
   let unlisted = false;
   for (const code of combined(s).wards.keys()) {
     const d = dirEntry(s, code);
     if (d) {
-      if (!dirs.includes(d.directorate)) dirs.push(d.directorate);
+      if (d.directorate !== NO_DIRECTORATE && !dirs.includes(d.directorate))
+        dirs.push(d.directorate);
     } else unlisted = true;
   }
   dirs.sort();

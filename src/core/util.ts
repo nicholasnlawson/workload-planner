@@ -1,14 +1,14 @@
 // Small helper functions used throughout the planner:
-// - esc(s): makes text safe to insert into HTML (turns <, >, &, " into codes)
+// - esc(s): makes text safe to insert into HTML (turns <, >, &, ", ' into codes)
 // - norm(s): trims spaces and converts text to UPPERCASE for reliable matching
 // - parseDate / fmtDate / fmtDateTime: converts UK dates (DD/MM/YY) and times
 //   to and from JavaScript Date objects
 export const esc = (s: unknown): string =>
   String(s ?? "").replace(
-    /[&<>"]/g,
+    /[&<>"']/g,
     (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[
-        c as "&" | "<" | ">" | '"'
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+        c as "&" | "<" | ">" | '"' | "'"
       ],
   );
 export const norm = (s: unknown): string =>
