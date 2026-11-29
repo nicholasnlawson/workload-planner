@@ -453,7 +453,7 @@ export function setupEditors(d: EditorDeps) {
     staffWork = workCopy(
       staffOf(r) ?? (r._fixed ? undefined : staffOf(def)) ?? builtinGrid(),
     );
-    // "Start again from": the built-in table, or any other row's table
+    // The "Start again from..." drop-down: the built-in table, or any other row's table
     const cols = (g: StaffGrid) =>
       `${["two", "four", "six", "eight"][g.perRow - 1]} columns`;
     $("staffStart").innerHTML =

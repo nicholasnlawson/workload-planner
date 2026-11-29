@@ -1,8 +1,9 @@
 # Workload Planner – notes for agents
 
 - One TypeScript source builds two products: the browser page (`npm run build:browser` →
-  `dist/browser/Workload Planner.html`) and the Power Apps PCF control (`npm run build:pcf`;
-  solution: `cd pcf/WorkloadPlannerSolution && dotnet build -c Release`). See README.md for the layout.
+  `dist/browser/Workload Planner.html`) and the Power Apps PCF control (`npm run build:pcf`).
+  `npm run build` also packages the solution (`npm run build:solution`: `dotnet build -c Release` in
+  pcf/WorkloadPlannerSolution). See README.md for the layout.
 - `src/core` must stay free of page code (no document/window/localStorage). `src/ui` is shared by both
   products; anything product-specific goes in `src/hosts/browser` or `src/hosts/pcf` via `PlannerHost`.
 - Verify: `npm run check` (typecheck, lint, format, unit tests), then `npm run build && npm run parity`
@@ -29,8 +30,13 @@
   `NO_DIRECTORATE` wards are only in All loaded wards.
   There is one built-in staffing table (`DEFAULT_STAFF_LAYOUT`); Surgery's legacy four-column
   table is its row in `data/directorate_settings.js` (pinned by settings.test.ts).
-- `check-no-network.mjs` reads `from "..."` / `import "..."` anywhere in a file as an import, so
-  avoid the word "from" directly before a quote in strings and comments.
+- `check-no-network.mjs` reads `from "..."` / `import "..."` anywhere in a file as an import (the
+  space is optional), so avoid the word "from" directly before a quote in strings and comments.
+  It also rejects any mention of `fetch` and `context` other than `context.parameters`, even in
+  comments: reword such text. It pins `pcf/WorkloadPlannerPCF/webpack.config.js` and
+  `featureconfig.json` by hash (update `PINNED_BUILD` after a reviewed change) and allows only
+  the manifest's current elements and five properties. Its cases are in
+  tests/unit/check-no-network.test.ts.
 - If `tests/fixtures/mock/` has local changes, core-parity fails against the goldens; verify in a
   scratch copy with the committed fixtures (`git archive HEAD tests/fixtures/mock`).
 - New dependencies: exact versions published at least 7 days ago.

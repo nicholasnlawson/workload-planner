@@ -1,4 +1,4 @@
-// Shapes of the data the planner works with. Everything here is plain data:
+ // Shapes of the data the planner works with. Everything here is plain data:
 // the report parsers produce it, the editors change the lists, and the table
 // and patient details builders read it.
 

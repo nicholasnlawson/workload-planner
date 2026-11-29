@@ -141,7 +141,7 @@ export function mountPcfPlanner(
       requestSave({ op: "clearReports" });
       planner.showMessage("share", "Clearing the reports for everyone\u2026");
     },
-    // Asks the host app to fetch the latest shared reports and lists
+    // Asks the host app to load the latest shared reports and lists
     onRefresh() {
       requestSave({ op: "refresh" });
       planner.showMessage("share", "Refreshing\u2026");

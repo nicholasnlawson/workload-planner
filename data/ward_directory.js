@@ -14,6 +14,7 @@ window.WARD_DIRECTORY = {
     {"ward":"DGC33","display":"C33","specialty":"H&N/ENT","directorate":"Surgery","surgical":true},
     {"ward":"DGC36","display":"C36","specialty":"Vascular","directorate":"Surgery","surgical":true},
     {"ward":"DGCCU","display":"CCU","specialty":"Coronary care","directorate":"Emergency Care","surgical":false},
+    {"ward":"DGCPAU","display":"CPAU","specialty":"CPAU","directorate":"Emergency Care","surgical":false},
     {"ward":"DGD40","display":"D40","specialty":"Endocrinology","directorate":"Medicine","surgical":false},
     {"ward":"DGD41","display":"D41","specialty":"Urology","directorate":"Surgery","surgical":true},
     {"ward":"DGD42","display":"D42","specialty":"T&O","directorate":"Surgery","surgical":true},

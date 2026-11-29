@@ -10,7 +10,7 @@ One source, two products:
 | Product                                      | Built with                                                                           | Output                                                                |
 | -------------------------------------------- | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
 | Browser version, opened from a shared folder | `npm run build:browser`                                                              | `dist/browser/` (`Workload Planner.html` + `lib/` + list files)       |
-| Power Apps / Teams code component            | `npm run build:pcf`, then `dotnet build -c Release` in `pcf/WorkloadPlannerSolution` | `pcf/WorkloadPlannerSolution/bin/Release/WorkloadPlannerSolution.zip` |
+| Power Apps / Teams code component            | `npm run build` (or `npm run build:pcf` for just the control bundle) | `pcf/WorkloadPlannerSolution/bin/Release/WorkloadPlannerSolution.zip` |
 
 User guides: `docs/How to use the Workload Planner.md`,
 `docs/Workload Planner - User Guide.txt`. Power App setup: `docs/SETUP.md`.

@@ -4,17 +4,14 @@
   "description": "Pharmacy Workload Planner PCF control.",
   "scripts": {
     "check:network": "node ../../scripts/check-no-network.mjs",
-    "prebuild": "node ../../scripts/prepare-pcf.mjs && node ../../scripts/check-no-network.mjs",
-    "build": "pcf-scripts build",
-    "prerebuild": "node ../../scripts/prepare-pcf.mjs && node ../../scripts/check-no-network.mjs",
+    "build": "node ../../scripts/prepare-pcf.mjs && node ../../scripts/check-no-network.mjs && pcf-scripts build",
     "clean": "pcf-scripts clean",
     "lint": "pcf-scripts lint",
     "lint:fix": "pcf-scripts lint fix",
-    "rebuild": "pcf-scripts rebuild",
-    "start": "pcf-scripts start",
-    "start:watch": "pcf-scripts start watch",
-    "refreshTypes": "pcf-scripts refreshTypes",
-    "prestart": "node ../../scripts/prepare-pcf.mjs && node ../../scripts/check-no-network.mjs"
+    "rebuild": "node ../../scripts/prepare-pcf.mjs && node ../../scripts/check-no-network.mjs && pcf-scripts rebuild",
+    "start": "node ../../scripts/prepare-pcf.mjs && node ../../scripts/check-no-network.mjs && pcf-scripts start",
+    "start:watch": "node ../../scripts/prepare-pcf.mjs && node ../../scripts/check-no-network.mjs && pcf-scripts start watch",
+    "refreshTypes": "pcf-scripts refreshTypes"
   },
   "devDependencies": {
     "@eslint/js": "^9.25.1",

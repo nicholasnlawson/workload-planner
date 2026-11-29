@@ -18,13 +18,14 @@
     "check": "npm run typecheck && npm run lint && npm run format:check && npm test",
     "build:browser": "node scripts/build-browser.mjs",
     "build:pcf": "npm --prefix pcf/WorkloadPlannerPCF run build",
-    "build": "npm run build:browser && npm run build:pcf",
+    "build": "npm run build:browser && npm run build:pcf && npm run build:solution",
     "check:network": "node scripts/check-no-network.mjs",
     "parity": "tsx scripts/parity.ts",
     "parity:private": "tsx scripts/parity.ts --private",
     "capture:legacy": "tsx scripts/capture-legacy.ts",
     "compare": "tsx scripts/compare-captures.ts",
-    "pull-lists": "tsx scripts/pull-lists.ts"
+    "pull-lists": "tsx scripts/pull-lists.ts",
+    "build:solution": "cd pcf/WorkloadPlannerSolution && dotnet build -c Release"
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",

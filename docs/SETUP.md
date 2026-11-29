@@ -75,19 +75,35 @@ When releasing a change, increase `version` in `ControlManifest.Input.xml`
 won't pick up the new control.
 
 Every build first runs `scripts/check-no-network.mjs` (also on its own with
-`npm run check:network`). It checks every file the control is built from,
-following the imports from `index.ts` into `src/core`, `src/ui` and
-`src/hosts/pcf`. The build stops if the control's code:
+`npm run check:network`). The build scripts run it before anything else, and
+`webpack.config.js` runs it again whenever the control is bundled, so it also
+runs for `dotnet build` and when `pcf-scripts` is run directly. It checks every
+file the control is built from, following the imports from `index.ts` into
+`src/core`, `src/ui` and `src/hosts/pcf`. The build stops if the control's code:
 
 - uses anything that can send or load data over the network (`fetch`,
   `XMLHttpRequest`, `WebSocket`, `sendBeacon`, `postMessage`, `window.open`,
   `eval`, dynamic imports, images or other elements with a web address, CSS
   `url()` / `@import`, any `http(s)://` address),
+- uses the Power Apps platform's own APIs (anything on `context` other than
+  `context.parameters`, such as `context.webAPI` or `context.navigation`),
+- keeps data on the computer (browser storage other than the column choices,
+  or saving files),
+- reaches browser features in ways the check can't read (globals by a
+  computed name, `globalThis`, `Function()`, code held as text),
 - imports any module other than its own files and PDF.js, or reaches code
   outside those folders (such as the browser version's file saving),
-- uses a PDF.js file other than the pinned, checked 3.11.174 copy, or
-- no longer declares `external-service-usage enabled="false"` in the manifest,
-  or adds any external domain or extra resource to it.
+- uses a PDF.js file other than the pinned, checked 3.11.174 copy,
+- has a changed `webpack.config.js` or `featureconfig.json` (pinned by hash),
+  a Babel configuration file, or a `"browser"` section in a `package.json`, or
+- has anything in the manifest beyond the expected elements: it must declare
+  `external-service-usage enabled="false"`, ask for no platform features
+  (`feature-usage`), list no external domain or extra resource, and have
+  exactly its five properties, `saveRequest` being the only output.
+
+The check works by reading the text, so it also counts some harmless text
+(for example a comment with "from" directly before a quote, or the word
+"context"); reword such text rather than loosening the check.
 
 The only data path out of the control is then its `saveRequest` output, which
 the app writes to SharePoint. The check stops changes being built by mistake.
@@ -176,14 +192,40 @@ button)
 
 1. **Create** → **Instant cloud flow** → trigger **When Power Apps calls a flow
    (V2)**, no inputs. Name `WPDeleteReports`.
-2. The same two steps as Flow 1 (2 and 3), except the `Get report IDs` Uri has
-   no filter, so it gets every report:
-   `_api/web/lists/getbytitle('WorkloadReports')/items?$select=Id&$top=5000`
-3. After the loop: **Respond to a Power App or flow**, with a **Number** output
-   `Deleted` = `@{length(body('Get_report_IDs')?['value'])}`. This makes the app
-   wait until the deletion has finished. If any deletion fails, the flow fails
-   and the app shows an error.
-4. **Save**.
+2. **Initialize variable**:
+   - Name: `Failures`
+   - Type: `Array`
+   - Value: `[]`
+3. **SharePoint – Send an HTTP request to SharePoint**, renamed `Get report IDs`
+   (same as Flow 1, but without the `$filter` so it gets every report):
+   - Site Address: the team's site
+   - Method: `GET`
+   - Uri: `_api/web/lists/getbytitle('WorkloadReports')/items?$select=Id&$top=5000`
+   - Headers: `Accept` = `application/json;odata=nometadata`
+4. **Apply to each** (**For each** in the new designer), input
+   `@{body('Get_report_IDs')?['value']}`:
+   - **SharePoint – Send an HTTP request to SharePoint**:
+     - Site Address: the team's site
+     - Method: `DELETE`
+     - Uri: `_api/web/lists/getbytitle('WorkloadReports')/items(@{items('Apply_to_each')?['Id']})`
+       (`items('For_each')` in the new designer)
+     - Headers: `IF-MATCH` = `*`
+   - **Condition** — click `...` → **Configure run after** → tick **has failed**
+     only (this ignores `404` errors if an item was already deleted by
+     `WPExpireReports` or another user):
+     - `Status code` (from the `DELETE` action) **is not equal to** `404`
+     - **If yes**: **Append to array variable** → Name: `Failures`, Value:
+       `Status code` (from the `DELETE` action)
+5. After the loop, add **Condition 1** — click `...` → **Configure run after** →
+   tick both **is successful** and **has failed**:
+   - `@{length(variables('Failures'))}` **is greater than** `0`
+   - **If yes**: **Terminate** → Status: `Failed`, Message:
+     `One or more reports failed to delete`
+6. After `Condition 1`: **Respond to a Power App or flow**, with a **Number**
+   output `DELETED` = `@{length(body('Get_report_IDs')?['value'])}`. This makes
+   the app wait until the deletion has finished. If any non-404 deletion fails,
+   the flow terminates as failed and the app shows an error.
+7. **Save**.
 
 If you've already tested the app with the old formulas, empty the site's
 recycle bin once, including the **Second-stage recycle bin** (site recycle bin
