@@ -22,7 +22,8 @@
 - Lists are `ListKind`s (`dir`, `crit`, `cond`, `surg`, `dset` = directorate settings); adding one
   touches `LISTS`/`LIST_KINDS`, `ED`, both hosts' labels, `page.html`, `prepare-pcf.mjs` and
   `tests/support/lists.ts`. Time cut-offs come from `cutoffsFor` (src/core/settings.ts); the
-  built-in values must keep the legacy output. Each kind (`hx`, `pri`, `notRv`, `unrev`) is a
+  built-in values must keep the legacy output. Each kind (`hx`, `uq`, `q`, `pri`, `tmr`, `notRv`, `unrev`; UQ/Q/TMR
+  have no cut-offs built in, and `at: []` means no time columns) is a
   `CutoffSet` `{at, unit, style}`; old files' flat fields are converted in `setDirSettings`. The
   first column of each kind keeps its legacy key (`cutoffKey` in src/core/wards.ts).
   Directorates listed on the settings page and in the Ward directory drop-down come from

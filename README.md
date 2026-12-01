@@ -123,10 +123,11 @@ The refactor keeps behaviour identical except:
    accept the new directory column (`tests/support/accepted.ts`).
 7. Both versions: a **Directorate settings** page (`directorate_settings.js` /
    WorkloadConfig `dset`) sets each directorate's default columns, time
-   cut-offs (Hx time bands, PRI, Not r/v, Unreviewed items ages) and staffing
-   table layout (`staff`: boxes per row and an ordered list of labelled boxes
-   and grey blank cells; a box's `key` is where its typed text is kept), with
-   a Default row (`"*"`) that also covers All loaded wards and Not in directory.
+   cut-offs (Hx time bands, UQ, Q, PRI, TMR, Not r/v, Unreviewed items ages;
+   any kind may have none) and staffing table layout (`staff`: boxes per row
+   and an ordered list of labelled boxes and grey blank cells; a box's `key`
+   is where its typed text is kept), with a Default row (`"*"`) that also
+   covers All loaded wards and Not in directory.
    Without a staffing table the single built-in (two-column) table is used.
    Surgery's four-column table is no longer built in: it ships as the
    Surgery row of `data/directorate_settings.js`, so without that file (or
