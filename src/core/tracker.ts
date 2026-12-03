@@ -4,11 +4,11 @@
 // The Workload Tracker workbook's Import sheet takes the Ward List as a
 // table, one row per patient, pasted into cell A1; its "Run AUTO Populate
 // Tables" button works out the ward figures from it. trackerText() builds
-// that table (tab-separated, headers first) for the wards in the selected
-// directorate. Patients' identifying details (name, hospital number,
-// birthdate, age, sex and the notes under them) are always masked, in the
-// browser page as well as the Power App; bed, consultant, admission and
-// status are kept.
+// that table (tab-separated, headers first) for all loaded wards,
+// whichever directorate is shown. Patients' identifying details (name,
+// hospital number, birthdate, age, sex and the notes under them) are always
+// masked, in the browser page as well as the Power App; bed, consultant,
+// admission and status are kept.
 import type { Patient, State, Ward } from "./types";
 import { MASK } from "./wardList";
 import { visibleWards } from "./wards";
@@ -55,11 +55,11 @@ const trackerRow = (code: string, p: Patient): string[] => [
   p.status?.comment ?? "",
 ];
 
-// Wards in the directorate's order, each under its code on the report
-// (a combined ward gives each of its parts)
-export function trackerRows(s: State, sel: string): string[][] {
+// All loaded wards in the ward directory's order, each under its code on
+// the report (a combined ward gives each of its parts)
+export function trackerRows(s: State): string[][] {
   const rows = [TRACKER_HEADERS];
-  for (const w of visibleWards(s, sel)) {
+  for (const w of visibleWards(s, "__all")) {
     if (w.closed) continue;
     const parts = (w.parts ?? [w.code])
       .map((c) => s.wards.get(c))
@@ -71,7 +71,7 @@ export function trackerRows(s: State, sel: string): string[][] {
   return rows;
 }
 
-export const trackerText = (s: State, sel: string): string =>
-  trackerRows(s, sel)
+export const trackerText = (s: State): string =>
+  trackerRows(s)
     .map((r) => r.join("\t"))
     .join("\r\n") + "\r\n";

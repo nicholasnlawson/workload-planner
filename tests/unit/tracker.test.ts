@@ -51,12 +51,12 @@ beforeAll(async () => {
 });
 
 describe("copy for Workload Tracker", () => {
-  it("headers, then one row per patient on the selected directorate's wards", () => {
-    const rows = trackerRows(s, "Surgery");
+  it("headers, then one row per patient on all loaded wards, whatever the directorate", () => {
+    const rows = trackerRows(s);
     expect(rows[0]).toEqual(TRACKER_HEADERS);
     expect(rows.slice(1).every((r) => r.length === 14)).toBe(true);
     expect(new Set(rows.slice(1).map((r) => r[0]))).toContain("DGC30");
-    expect(rows.slice(1).some((r) => r[0] === "DGB20")).toBe(false);
+    expect(rows.slice(1).some((r) => r[0] === "DGB20")).toBe(true);
     expect(rows.find((r) => r[0] === "DGC30" && r[1] === "1")).toEqual([
       "DGC30",
       "1",
@@ -68,19 +68,18 @@ describe("copy for Workload Tracker", () => {
       "2026-10-30 11:20",
       "No queries",
     ]);
-    const all = trackerRows(s, "__all").length - 1;
-    expect(all).toBe(
+    expect(rows.length - 1).toBe(
       [...s.wards.values()].reduce((n, w) => n + w.patients.length, 0),
     );
   });
 
   it("no names, hospital numbers or birthdates; the Power App gives the same text", async () => {
-    const text = trackerText(s, "__all");
+    const text = trackerText(s);
     expect(raw).toMatch(/ATKINSON,Marjorie/);
     expect(text).not.toMatch(/ATKINSON|Marjorie|X0\d{7}|14\/03\/1948/);
     // Notes (community pharmacy etc.) are left blank
     expect(
-      trackerRows(s, "__all")
+      trackerRows(s)
         .slice(1)
         .every((r) => r[10] === ""),
     ).toBe(true);
@@ -93,6 +92,6 @@ describe("copy for Workload Tracker", () => {
       [],
       false,
     );
-    expect(trackerText(masked, "__all")).toBe(text);
+    expect(trackerText(masked)).toBe(text);
   });
 });

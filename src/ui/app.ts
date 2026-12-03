@@ -614,12 +614,11 @@ export function mountPlanner(root: HTMLElement, host: PlannerHost): PlannerApi {
 
   // --- Copying patient rows for the Workload Tracker spreadsheet ---
   $("trackerBtn").addEventListener("click", async () => {
-    const sel = view().directorate;
-    const rows = trackerRows(state, sel);
+    const rows = trackerRows(state);
     const msg = $("copyMsg");
     if (rows.length < 2) {
       msg.className = "err";
-      msg.textContent = "Nothing to copy: no patients in these wards.";
+      msg.textContent = "Nothing to copy: no patients in the loaded wards.";
       setTimeout(() => (msg.textContent = ""), 4000);
       return;
     }
@@ -631,7 +630,7 @@ export function mountPlanner(root: HTMLElement, host: PlannerHost): PlannerApi {
         )
         .join("") +
       "</table>";
-    const ok = await copyRich(html, trackerText(state, sel));
+    const ok = await copyRich(html, trackerText(state));
     msg.className = ok ? "ok" : "err";
     msg.textContent = ok
       ? `Copied ${rows.length - 1} patients (names masked). Paste into cell A1 of the tracker's Import sheet.`

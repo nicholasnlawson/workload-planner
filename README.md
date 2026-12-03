@@ -7,9 +7,9 @@ wards.
 
 One source, two products:
 
-| Product                                      | Built with                                                                           | Output                                                                |
-| -------------------------------------------- | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
-| Browser version, opened from a shared folder | `npm run build:browser`                                                              | `dist/browser/` (`Workload Planner.html` + `lib/` + list files)       |
+| Product                                      | Built with                                                           | Output                                                                |
+| -------------------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Browser version, opened from a shared folder | `npm run build:browser`                                              | `dist/browser/` (`Workload Planner.html` + `lib/` + list files)       |
 | Power Apps / Teams code component            | `npm run build` (or `npm run build:pcf` for just the control bundle) | `pcf/WorkloadPlannerSolution/bin/Release/WorkloadPlannerSolution.zip` |
 
 User guides: `docs/How to use the Workload Planner.md`,
@@ -171,8 +171,9 @@ The refactor keeps behaviour identical except:
     is unchanged. Pinned by `tests/unit/deidentify.test.ts`; the parity
     tests accept it (`tests/support/accepted.ts`).
 12. Both versions: a **Copy for Workload Tracker** button in the controls bar
-    copies the selected directorate's ward lists as one row per patient
-    (tab-separated, headers first) for cell A1 of the Import sheet of the
+    copies the ward lists of all loaded wards (whichever directorate is
+    shown) as one row per patient (tab-separated, headers first) for cell A1
+    of the Import sheet of the
     Surgery "Workload Tracker" spreadsheet (`src/core/tracker.ts`). Columns:
     ward (report code), bed, surname, forename, x_number, dob, age, sex,
     consultant, admit_datetime, notes, status_code, status_datetime,
